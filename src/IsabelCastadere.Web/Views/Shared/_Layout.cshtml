@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="fr"><head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#11110f" /><title>@ViewData["Title"] — Isabel Castadere</title>
+<meta name="description" content="Isabel Castadere — Photographie, art et émotion." />
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=Playfair+Display:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="~/css/site.css" asp-append-version="true" /></head><body>
+<header class="site-header"><a class="brand" asp-controller="Home" asp-action="Index">ISABEL <span>CASTADERE</span></a>
+<button class="menu-toggle" aria-label="Ouvrir le menu" aria-expanded="false">☰</button>
+<nav class="main-nav"><a asp-controller="Home" asp-action="Index">Accueil</a><a asp-controller="Gallery" asp-action="Index">Galeries</a><a asp-controller="Artist" asp-action="Index">L’artiste</a><a asp-controller="Contact" asp-action="Index">Contact</a></nav></header>
+<main>@RenderBody()</main><footer class="site-footer"><strong>ISABEL CASTADERE</strong><span>Photographie · Art · Émotion</span><span>© @DateTime.UtcNow.Year</span></footer>
+<script src="~/js/site.js" asp-append-version="true"></script></body></html>
