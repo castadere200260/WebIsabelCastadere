@@ -1,0 +1,22 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Profil artiste";
+}
+<section class="admin-section admin-page-section">
+    <div class="section-title"><div><span class="admin-kicker">IDENTITÉ</span><h1>Profil artiste</h1><p>Informations utilisées sur la page « L’artiste » et la page de contact.</p></div></div>
+    <div class="admin-card">
+        <form asp-action="SaveProfile" method="post" class="admin-form grid-form">
+            <label>Nom affiché<input name="displayName" value="@Model.Profile.DisplayName" required /></label>
+            <label>Signature<input name="tagline" value="@Model.Profile.Tagline" /></label>
+            <label class="wide">Biographie<textarea name="biography" rows="6">@Model.Profile.Biography</textarea></label>
+            <label class="wide">Chemin du portrait<input name="portraitPath" value="@Model.Profile.PortraitPath" placeholder="/uploads/portrait.webp" /></label>
+            <label>E-mail de contact<input name="contactEmail" type="email" value="@Model.Profile.ContactEmail" /></label>
+            <label>Téléphone<input name="contactPhone" value="@Model.Profile.ContactPhone" /></label>
+            <label>Ville / localisation<input name="location" value="@Model.Profile.Location" /></label>
+            <label>Instagram (URL)<input name="instagramUrl" value="@Model.Profile.InstagramUrl" /></label>
+            <label>Facebook (URL)<input name="facebookUrl" value="@Model.Profile.FacebookUrl" /></label>
+            <label>Site externe (URL)<input name="websiteUrl" value="@Model.Profile.WebsiteUrl" /></label>
+            <div class="wide"><button class="button button-primary" type="submit">Enregistrer le profil</button></div>
+        </form>
+    </div>
+</section>

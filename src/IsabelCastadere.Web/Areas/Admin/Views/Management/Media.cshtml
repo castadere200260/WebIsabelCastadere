@@ -1,0 +1,26 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Bibliothèque d’images";
+}
+<section class="admin-section admin-page-section">
+    <div class="section-title"><div><span class="admin-kicker">FICHIERS</span><h1>Bibliothèque d’images</h1><p>Formats JPG, PNG et WebP. Taille maximale : 15 Mo par fichier.</p></div></div>
+    <div class="admin-card">
+        <h3>Téléverser une image</h3>
+        <form asp-action="UploadMedia" method="post" enctype="multipart/form-data" class="admin-form grid-form">
+            <label class="wide">Fichier image<input type="file" name="file" accept=".jpg,.jpeg,.png,.webp" required /></label>
+            <label class="wide">Texte alternatif<input name="altText" placeholder="Décrire brièvement la photographie" /></label>
+            <div class="wide"><button class="button button-primary" type="submit">Téléverser</button></div>
+        </form>
+    </div>
+    <div class="media-grid">
+    @foreach (var media in Model.MediaAssets)
+    {
+        <article class="media-card">
+            <img src="@media.RelativePath" alt="@media.AltText" />
+            <strong>@media.FileName</strong><code>@media.RelativePath</code>
+            <button class="button button-quiet" type="button" onclick="navigator.clipboard.writeText('@media.RelativePath')">Copier le chemin</button>
+            <form asp-action="DeleteMedia" method="post" onsubmit="return confirm('Supprimer cette image ?');"><input type="hidden" name="id" value="@media.Id" /><button class="button button-danger" type="submit">Supprimer</button></form>
+        </article>
+    }
+    </div>
+</section>

@@ -1,0 +1,39 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Photographies";
+}
+<section class="admin-section admin-page-section">
+    <div class="section-title"><div><span class="admin-kicker">GALERIES</span><h1>Photographies</h1><p>Ajoutez, classez et publiez les photographies dans les collections.</p></div></div>
+    <div class="admin-card">
+        <h3>Nouvelle photographie</h3>
+        <form asp-action="SavePhotography" method="post" class="admin-form grid-form">
+            <label>Titre<input name="title" required /></label>
+            <label>Collection<select name="collectionId"><option value="">Sans collection</option>@foreach (var collection in Model.Collections) { <option value="@collection.Id">@collection.Name</option> }</select></label>
+            <label class="wide">Chemin de l’image<input name="imagePath" placeholder="/uploads/photo.webp" required /></label>
+            <label>Texte alternatif<input name="altText" /></label><label>Ordre<input name="sortOrder" type="number" value="50" /></label>
+            <label class="wide">Description<textarea name="description" rows="2"></textarea></label>
+            <label class="check-label"><input name="isPublished" type="checkbox" value="true" checked /> Publier</label>
+            <div class="wide"><button class="button button-primary" type="submit">Ajouter la photographie</button></div>
+        </form>
+    </div>
+    <div class="photo-admin-grid">
+    @foreach (var photo in Model.Photographies)
+    {
+        <div class="admin-card photo-admin-card">
+            <img src="@photo.ImagePath" alt="@photo.AltText" />
+            <form asp-action="SavePhotography" method="post" class="admin-form">
+                <input type="hidden" name="id" value="@photo.Id" />
+                <label>Titre<input name="title" value="@photo.Title" required /></label>
+                <label>Collection<select name="collectionId"><option value="">Sans collection</option>@foreach (var collection in Model.Collections) { <option value="@collection.Id" selected="@(photo.CollectionId == collection.Id)">@collection.Name</option> }</select></label>
+                <label>Image<input name="imagePath" value="@photo.ImagePath" required /></label>
+                <label>Texte alternatif<input name="altText" value="@photo.AltText" /></label>
+                <label>Description<textarea name="description" rows="2">@photo.Description</textarea></label>
+                <label>Ordre<input name="sortOrder" type="number" value="@photo.SortOrder" /></label>
+                <label class="check-label"><input name="isPublished" type="checkbox" value="true" checked="@photo.IsPublished" /> Publier</label>
+                <button class="button button-primary" type="submit">Enregistrer</button>
+            </form>
+            <form asp-action="DeletePhotography" method="post" class="inline-form" onsubmit="return confirm('Supprimer cette photographie ?');"><input type="hidden" name="id" value="@photo.Id" /><button class="button button-danger" type="submit">Supprimer</button></form>
+        </div>
+    }
+    </div>
+</section>

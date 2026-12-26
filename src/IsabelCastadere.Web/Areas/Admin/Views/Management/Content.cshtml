@@ -1,0 +1,38 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Textes & pages";
+}
+<section class="admin-section admin-page-section">
+    <div class="section-title"><div><span class="admin-kicker">ÉDITION</span><h1>Textes & pages</h1><p>Chaque bloc est identifié par une page et une section. Le titre et le texte sont affichés par le site public.</p></div></div>
+    <div class="admin-card">
+        <h3>Ajouter un bloc de contenu</h3>
+        <form asp-action="SaveContent" method="post" class="admin-form grid-form">
+            <label>Page<input name="pageKey" placeholder="home, gallery, artist, contact" required /></label>
+            <label>Section<input name="sectionKey" placeholder="hero, intro, quote" required /></label>
+            <label class="wide">Titre<input name="title" required /></label>
+            <label class="wide">Texte<textarea name="body" rows="3"></textarea></label>
+            <label class="wide">Chemin d’image (facultatif)<input name="imagePath" placeholder="/uploads/nom-image.webp" /></label>
+            <label>Ordre<input name="sortOrder" type="number" value="50" /></label>
+            <label class="check-label"><input name="isPublished" type="checkbox" value="true" checked /> Publier</label>
+            <div class="wide"><button class="button button-primary" type="submit">Ajouter le bloc</button></div>
+        </form>
+    </div>
+    @foreach (var block in Model.ContentBlocks)
+    {
+        <div class="admin-card">
+            <div class="card-heading"><h3>@block.PageKey / @block.SectionKey</h3><span class="status-chip @(block.IsPublished ? "published" : "draft")">@(block.IsPublished ? "Publié" : "Brouillon")</span></div>
+            <form asp-action="SaveContent" method="post" class="admin-form grid-form">
+                <input type="hidden" name="id" value="@block.Id" />
+                <label>Page<input name="pageKey" value="@block.PageKey" required /></label>
+                <label>Section<input name="sectionKey" value="@block.SectionKey" required /></label>
+                <label class="wide">Titre<input name="title" value="@block.Title" required /></label>
+                <label class="wide">Texte<textarea name="body" rows="3">@block.Body</textarea></label>
+                <label class="wide">Chemin d’image<input name="imagePath" value="@block.ImagePath" /></label>
+                <label>Ordre<input name="sortOrder" type="number" value="@block.SortOrder" /></label>
+                <label class="check-label"><input name="isPublished" type="checkbox" value="true" checked="@block.IsPublished" /> Publier</label>
+                <div class="form-actions wide"><button class="button button-primary" type="submit">Enregistrer</button></div>
+            </form>
+            <form asp-action="DeleteContent" method="post" class="inline-form" onsubmit="return confirm('Supprimer ce bloc ?');"><input type="hidden" name="id" value="@block.Id" /><button class="button button-danger" type="submit">Supprimer</button></form>
+        </div>
+    }
+</section>

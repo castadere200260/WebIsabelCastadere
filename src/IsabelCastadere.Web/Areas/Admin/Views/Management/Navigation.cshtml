@@ -1,0 +1,32 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Menus du site";
+}
+<section class="admin-section admin-page-section">
+    <div class="section-title"><div><span class="admin-kicker">NAVIGATION PUBLIQUE</span><h1>Menus du site</h1><p>Les éléments visibles ici composent le menu du site public.</p></div></div>
+    <div class="admin-card">
+        <h3>Ajouter un lien</h3>
+        <form asp-action="SaveNavigation" method="post" class="admin-form grid-form">
+            <label>Libellé<input name="label" required /></label><label>URL<input name="url" placeholder="/Gallery" required /></label>
+            <label>Ordre<input name="sortOrder" type="number" value="50" /></label>
+            <label class="check-label"><input name="isVisible" type="checkbox" value="true" checked /> Visible</label>
+            <label class="check-label"><input name="opensInNewTab" type="checkbox" value="true" /> Nouvel onglet</label>
+            <div class="wide"><button class="button button-primary" type="submit">Ajouter au menu</button></div>
+        </form>
+    </div>
+    @foreach (var item in Model.NavigationItems)
+    {
+        <div class="admin-card">
+            <form asp-action="SaveNavigation" method="post" class="admin-form grid-form">
+                <input type="hidden" name="id" value="@item.Id" />
+                <label>Libellé<input name="label" value="@item.Label" required /></label>
+                <label>URL<input name="url" value="@item.Url" required /></label>
+                <label>Ordre<input name="sortOrder" type="number" value="@item.SortOrder" /></label>
+                <label class="check-label"><input name="isVisible" type="checkbox" value="true" checked="@item.IsVisible" /> Visible</label>
+                <label class="check-label"><input name="opensInNewTab" type="checkbox" value="true" checked="@item.OpensInNewTab" /> Nouvel onglet</label>
+                <div class="wide"><button class="button button-primary" type="submit">Enregistrer</button></div>
+            </form>
+            <form asp-action="DeleteNavigation" method="post" class="inline-form"><input type="hidden" name="id" value="@item.Id" /><button class="button button-danger" type="submit">Supprimer</button></form>
+        </div>
+    }
+</section>

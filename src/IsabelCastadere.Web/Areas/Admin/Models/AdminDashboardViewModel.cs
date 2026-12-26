@@ -7,6 +7,9 @@ public sealed class AdminDashboardViewModel
 {
     public int UnreadMessagesCount { get; init; }
     public int PublishedPhotographiesCount { get; init; }
+    public int CollectionsCount { get; init; }
+    public int ContentBlocksCount { get; init; }
+    public int MediaAssetsCount { get; init; }
     public ArtistProfile Profile { get; init; } = new();
     public List<ContentBlock> ContentBlocks { get; init; } = [];
     public List<Collection> Collections { get; init; } = [];

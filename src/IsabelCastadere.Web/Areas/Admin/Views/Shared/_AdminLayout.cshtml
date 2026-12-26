@@ -3,30 +3,41 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Administration — Isabel Castadere</title>
+    <title>@ViewData["Title"] — Administration Isabel Castadere</title>
     <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
 </head>
 <body class="admin-body">
+@{
+    var currentPage = ViewData["AdminPage"]?.ToString() ?? "Index";
+}
 <div class="admin-shell">
     <aside class="admin-sidebar">
         <a class="admin-brand" href="/">ISABEL <span>CASTADERE</span><small>ADMINISTRATION</small></a>
-        <nav class="admin-nav">
-            <a href="#overview">Tableau de bord</a>
-            <a href="#content">Textes & pages</a>
-            <a href="#collections">Collections</a>
-            <a href="#photographies">Photographies</a>
-            <a href="#media">Bibliothèque d’images</a>
-            <a href="#profile">Profil artiste</a>
-            <a href="#messages">Messages de contact</a>
-            <a href="#navigation">Menus du site</a>
-            <a href="#settings">Paramètres</a>
-            @if (User.IsInRole("Admin")) { <a href="#users">Utilisateurs & rôles</a> }
+        <nav class="admin-nav" aria-label="Navigation de l’administration">
+            <span class="admin-nav-heading">GÉNÉRAL</span>
+            <a class="@(currentPage == "Index" ? "active" : "")" asp-area="Admin" asp-controller="Management" asp-action="Index"><span class="nav-icon">⌂</span>Tableau de bord</a>
+            <span class="admin-nav-heading">CONTENUS DU SITE</span>
+            <a class="@(currentPage == "Content" ? "active" : "")" asp-area="Admin" asp-controller="Management" asp-action="Content"><span class="nav-icon">T</span>Textes & pages</a>
+            <a class="@(currentPage == "Navigation" ? "active" : "")" asp-area="Admin" asp-controller="Management" asp-action="Navigation"><span class="nav-icon">☰</span>Menus du site</a>
+            <a class="@(currentPage == "Settings" ? "active" : "")" asp-area="Admin" asp-controller="Management" asp-action="Settings"><span class="nav-icon">⚙</span>Paramètres</a>
+            <span class="admin-nav-heading">PHOTOGRAPHIES</span>
+            <a class="@(currentPage == "Collections" ? "active" : "")" asp-area="Admin" asp-controller="Management" asp-action="Collections"><span class="nav-icon">▦</span>Collections</a>
+            <a class="@(currentPage == "Photographies" ? "active" : "")" asp-area="Admin" asp-controller="Management" asp-action="Photographies"><span class="nav-icon">▧</span>Photographies</a>
+            <a class="@(currentPage == "Media" ? "active" : "")" asp-area="Admin" asp-controller="Management" asp-action="Media"><span class="nav-icon">▣</span>Bibliothèque d’images</a>
+            <span class="admin-nav-heading">ARTISTE & CONTACT</span>
+            <a class="@(currentPage == "Profile" ? "active" : "")" asp-area="Admin" asp-controller="Management" asp-action="Profile"><span class="nav-icon">I</span>Profil artiste</a>
+            <a class="@(currentPage == "Messages" ? "active" : "")" asp-area="Admin" asp-controller="Management" asp-action="Messages"><span class="nav-icon">✉</span>Messages de contact</a>
+            @if (User.IsInRole("Admin"))
+            {
+                <span class="admin-nav-heading">ADMINISTRATION</span>
+                <a class="@(currentPage == "Users" ? "active" : "")" asp-area="Admin" asp-controller="Management" asp-action="Users"><span class="nav-icon">U</span>Utilisateurs & rôles</a>
+            }
         </nav>
         <a class="admin-back-link" href="/">← Voir le site public</a>
     </aside>
     <main class="admin-main">
         <header class="admin-topbar">
-            <div><span class="admin-kicker">ESPACE PRIVÉ</span><strong>Gestion du site</strong></div>
+            <div><span class="admin-kicker">ESPACE PRIVÉ</span><strong>@ViewData["Title"]</strong></div>
             <div class="admin-user">
                 <span>@User.Identity?.Name</span>
                 <form asp-area="Admin" asp-controller="Account" asp-action="Logout" method="post">

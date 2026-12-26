@@ -1,0 +1,25 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Utilisateurs & rôles";
+}
+<section class="admin-section admin-page-section">
+    <div class="section-title"><div><span class="admin-kicker">SÉCURITÉ</span><h1>Utilisateurs & rôles</h1><p>Créez des comptes Administrateur ou Éditeur. Un Éditeur ne peut pas gérer les comptes.</p></div></div>
+    <div class="admin-card">
+        <h3>Créer un utilisateur</h3>
+        <form asp-action="CreateUser" method="post" class="admin-form grid-form">
+            <label>Nom affiché<input name="displayName" required /></label>
+            <label>E-mail<input name="email" type="email" required /></label>
+            <label>Mot de passe<input name="password" type="password" minlength="12" required /></label>
+            <label>Rôle<select name="role"><option value="Editor">Éditeur</option><option value="Admin">Administrateur</option></select></label>
+            <div class="wide"><button class="button button-primary" type="submit">Créer le compte</button></div>
+        </form>
+        <p class="form-help">Le mot de passe doit comporter au moins 12 caractères avec majuscule, minuscule, chiffre et caractère spécial.</p>
+    </div>
+    @foreach (var user in Model.Users)
+    {
+        <div class="admin-card user-row">
+            <div><strong>@user.DisplayName</strong><span>@user.Email</span><small>@(user.IsActive ? "Compte actif" : "Compte désactivé")</small></div>
+            <form asp-action="SetUserActive" method="post"><input type="hidden" name="id" value="@user.Id" /><input type="hidden" name="isActive" value="@(!user.IsActive)" /><button class="button @(user.IsActive ? "button-danger" : "button-primary")" type="submit">@(user.IsActive ? "Désactiver" : "Activer")</button></form>
+        </div>
+    }
+</section>

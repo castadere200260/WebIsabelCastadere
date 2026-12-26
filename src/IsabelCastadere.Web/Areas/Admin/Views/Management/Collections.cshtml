@@ -1,0 +1,33 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Collections";
+}
+<section class="admin-section admin-page-section">
+    <div class="section-title"><div><span class="admin-kicker">PORTFOLIO</span><h1>Collections</h1><p>Créez les catégories de galeries, leurs couvertures et leur ordre d’affichage.</p></div></div>
+    <div class="admin-card">
+        <h3>Nouvelle collection</h3>
+        <form asp-action="SaveCollection" method="post" class="admin-form grid-form">
+            <label>Nom<input name="name" required /></label><label>Description<input name="description" /></label>
+            <label class="wide">Image de couverture<input name="coverImagePath" placeholder="/uploads/collection.webp" /></label>
+            <label>Ordre<input name="sortOrder" type="number" value="50" /></label>
+            <label class="check-label"><input name="isPublished" type="checkbox" value="true" checked /> Publier</label>
+            <div class="wide"><button class="button button-primary" type="submit">Ajouter la collection</button></div>
+        </form>
+    </div>
+    @foreach (var collection in Model.Collections)
+    {
+        <div class="admin-card">
+            <div class="card-heading"><h3>@collection.Name</h3><span class="status-chip @(collection.IsPublished ? "published" : "draft")">@(collection.IsPublished ? "Publiée" : "Brouillon")</span></div>
+            <form asp-action="SaveCollection" method="post" class="admin-form grid-form">
+                <input type="hidden" name="id" value="@collection.Id" />
+                <label>Nom<input name="name" value="@collection.Name" required /></label>
+                <label>Description<input name="description" value="@collection.Description" /></label>
+                <label class="wide">Image de couverture<input name="coverImagePath" value="@collection.CoverImagePath" /></label>
+                <label>Ordre<input name="sortOrder" type="number" value="@collection.SortOrder" /></label>
+                <label class="check-label"><input name="isPublished" type="checkbox" value="true" checked="@collection.IsPublished" /> Publier</label>
+                <div class="wide"><button class="button button-primary" type="submit">Enregistrer</button></div>
+            </form>
+            <form asp-action="DeleteCollection" method="post" class="inline-form" onsubmit="return confirm('Supprimer cette collection ?');"><input type="hidden" name="id" value="@collection.Id" /><button class="button button-danger" type="submit">Supprimer</button></form>
+        </div>
+    }
+</section>

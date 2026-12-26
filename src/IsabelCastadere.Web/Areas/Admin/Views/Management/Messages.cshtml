@@ -1,0 +1,20 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Messages de contact";
+}
+<section class="admin-section admin-page-section">
+    <div class="section-title"><div><span class="admin-kicker">CONTACT</span><h1>Messages reçus</h1><p>Consultez les demandes envoyées depuis le formulaire public.</p></div></div>
+    @if (Model.Messages.Count == 0) { <div class="admin-card"><p>Aucun message reçu pour le moment.</p></div> }
+    @foreach (var message in Model.Messages)
+    {
+        <article class="admin-card message-card">
+            <div class="card-heading"><h3>@message.Subject</h3><span class="status-chip @(message.IsRead ? "read" : "unread")">@(message.IsRead ? "Lu" : "Non lu")</span></div>
+            <p><strong>@message.Name</strong> · <a href="mailto:@message.Email">@message.Email</a> · @message.ReceivedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
+            <p class="message-body">@message.Message</p>
+            <div class="inline-actions">
+                <form asp-action="ToggleMessageRead" method="post"><input type="hidden" name="id" value="@message.Id" /><button class="button button-quiet" type="submit">Marquer comme @(message.IsRead ? "non lu" : "lu")</button></form>
+                <form asp-action="DeleteMessage" method="post" onsubmit="return confirm('Supprimer ce message ?');"><input type="hidden" name="id" value="@message.Id" /><button class="button button-danger" type="submit">Supprimer</button></form>
+            </div>
+        </article>
+    }
+</section>

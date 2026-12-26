@@ -1,0 +1,29 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Paramètres";
+}
+<section class="admin-section admin-page-section">
+    <div class="section-title"><div><span class="admin-kicker">CONFIGURATION</span><h1>Paramètres du site</h1><p>Paramètres généraux et référencement. Les clés sont utilisées dans les vues et services du site.</p></div></div>
+    <div class="admin-card">
+        <h3>Nouveau paramètre</h3>
+        <form asp-action="SaveSetting" method="post" class="admin-form grid-form">
+            <label>Clé<input name="key" placeholder="site.title" required /></label>
+            <label>Valeur<input name="value" required /></label>
+            <label class="wide">Description<input name="description" /></label>
+            <div class="wide"><button class="button button-primary" type="submit">Ajouter</button></div>
+        </form>
+    </div>
+    @foreach (var setting in Model.Settings)
+    {
+        <div class="admin-card">
+            <form asp-action="SaveSetting" method="post" class="admin-form grid-form">
+                <input type="hidden" name="id" value="@setting.Id" />
+                <label>Clé<input name="key" value="@setting.Key" required /></label>
+                <label>Valeur<input name="value" value="@setting.Value" required /></label>
+                <label class="wide">Description<input name="description" value="@setting.Description" /></label>
+                <div class="wide"><button class="button button-primary" type="submit">Enregistrer</button></div>
+            </form>
+            <form asp-action="DeleteSetting" method="post" class="inline-form"><input type="hidden" name="id" value="@setting.Id" /><button class="button button-danger" type="submit">Supprimer</button></form>
+        </div>
+    }
+</section>

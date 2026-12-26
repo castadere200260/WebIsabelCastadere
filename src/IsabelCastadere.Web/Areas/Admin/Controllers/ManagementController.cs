@@ -21,37 +21,137 @@ public sealed class ManagementController(
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
+        ViewData["Title"] = "Tableau de bord";
+        ViewData["AdminPage"] = "Index";
+
         var model = new AdminDashboardViewModel
         {
             UnreadMessagesCount = await db.ContactMessages.CountAsync(x => !x.IsRead, cancellationToken),
             PublishedPhotographiesCount = await db.Photographies.CountAsync(x => x.IsPublished, cancellationToken),
-            Profile = await db.ArtistProfiles.FirstOrDefaultAsync(cancellationToken) ?? new ArtistProfile(),
-            ContentBlocks = await db.ContentBlocks.OrderBy(x => x.PageKey).ThenBy(x => x.SortOrder).ToListAsync(cancellationToken),
-            Collections = await db.Collections.OrderBy(x => x.SortOrder).ToListAsync(cancellationToken),
-            Photographies = await db.Photographies.Include(x => x.Collection).OrderBy(x => x.SortOrder).ToListAsync(cancellationToken),
-            Messages = await db.ContactMessages.OrderByDescending(x => x.ReceivedAt).Take(100).ToListAsync(cancellationToken),
-            NavigationItems = await db.NavigationItems.OrderBy(x => x.SortOrder).ToListAsync(cancellationToken),
-            Settings = await db.SiteSettings.OrderBy(x => x.Key).ToListAsync(cancellationToken),
-            MediaAssets = await db.MediaAssets.OrderByDescending(x => x.UploadedAt).Take(100).ToListAsync(cancellationToken)
+            CollectionsCount = await db.Collections.CountAsync(cancellationToken),
+            ContentBlocksCount = await db.ContentBlocks.CountAsync(cancellationToken),
+            MediaAssetsCount = await db.MediaAssets.CountAsync(cancellationToken)
         };
 
-        if (User.IsInRole("Admin"))
-            model = new AdminDashboardViewModel
-            {
-                UnreadMessagesCount = model.UnreadMessagesCount,
-                PublishedPhotographiesCount = model.PublishedPhotographiesCount,
-                Profile = model.Profile,
-                ContentBlocks = model.ContentBlocks,
-                Collections = model.Collections,
-                Photographies = model.Photographies,
-                Messages = model.Messages,
-                NavigationItems = model.NavigationItems,
-                Settings = model.Settings,
-                MediaAssets = model.MediaAssets,
-                Users = await userManager.Users.OrderBy(x => x.Email).ToListAsync(cancellationToken)
-            };
-
         return View(model);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Content(CancellationToken cancellationToken)
+    {
+        ViewData["Title"] = "Textes & pages";
+        ViewData["AdminPage"] = "Content";
+        return View(await LoadPageModelAsync("content", cancellationToken));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Collections(CancellationToken cancellationToken)
+    {
+        ViewData["Title"] = "Collections";
+        ViewData["AdminPage"] = "Collections";
+        return View(await LoadPageModelAsync("collections", cancellationToken));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Photographies(CancellationToken cancellationToken)
+    {
+        ViewData["Title"] = "Photographies";
+        ViewData["AdminPage"] = "Photographies";
+        return View(await LoadPageModelAsync("photographies", cancellationToken));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Media(CancellationToken cancellationToken)
+    {
+        ViewData["Title"] = "Bibliothèque d’images";
+        ViewData["AdminPage"] = "Media";
+        return View(await LoadPageModelAsync("media", cancellationToken));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Profile(CancellationToken cancellationToken)
+    {
+        ViewData["Title"] = "Profil artiste";
+        ViewData["AdminPage"] = "Profile";
+        return View(await LoadPageModelAsync("profile", cancellationToken));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Messages(CancellationToken cancellationToken)
+    {
+        ViewData["Title"] = "Messages de contact";
+        ViewData["AdminPage"] = "Messages";
+        return View(await LoadPageModelAsync("messages", cancellationToken));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Navigation(CancellationToken cancellationToken)
+    {
+        ViewData["Title"] = "Menus du site";
+        ViewData["AdminPage"] = "Navigation";
+        return View(await LoadPageModelAsync("navigation", cancellationToken));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Settings(CancellationToken cancellationToken)
+    {
+        ViewData["Title"] = "Paramètres";
+        ViewData["AdminPage"] = "Settings";
+        return View(await LoadPageModelAsync("settings", cancellationToken));
+    }
+
+    [HttpGet]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Users(CancellationToken cancellationToken)
+    {
+        ViewData["Title"] = "Utilisateurs & rôles";
+        ViewData["AdminPage"] = "Users";
+        return View(await LoadPageModelAsync("users", cancellationToken));
+    }
+
+    private async Task<AdminDashboardViewModel> LoadPageModelAsync(string page, CancellationToken cancellationToken)
+    {
+        return page switch
+        {
+            "content" => new AdminDashboardViewModel
+            {
+                ContentBlocks = await db.ContentBlocks.OrderBy(x => x.PageKey).ThenBy(x => x.SortOrder).ToListAsync(cancellationToken)
+            },
+            "collections" => new AdminDashboardViewModel
+            {
+                Collections = await db.Collections.OrderBy(x => x.SortOrder).ToListAsync(cancellationToken)
+            },
+            "photographies" => new AdminDashboardViewModel
+            {
+                Collections = await db.Collections.OrderBy(x => x.SortOrder).ToListAsync(cancellationToken),
+                Photographies = await db.Photographies.Include(x => x.Collection).OrderBy(x => x.SortOrder).ToListAsync(cancellationToken)
+            },
+            "media" => new AdminDashboardViewModel
+            {
+                MediaAssets = await db.MediaAssets.OrderByDescending(x => x.UploadedAt).Take(200).ToListAsync(cancellationToken)
+            },
+            "profile" => new AdminDashboardViewModel
+            {
+                Profile = await db.ArtistProfiles.FirstOrDefaultAsync(cancellationToken) ?? new ArtistProfile()
+            },
+            "messages" => new AdminDashboardViewModel
+            {
+                Messages = await db.ContactMessages.OrderByDescending(x => x.ReceivedAt).Take(200).ToListAsync(cancellationToken)
+            },
+            "navigation" => new AdminDashboardViewModel
+            {
+                NavigationItems = await db.NavigationItems.OrderBy(x => x.SortOrder).ToListAsync(cancellationToken)
+            },
+            "settings" => new AdminDashboardViewModel
+            {
+                Settings = await db.SiteSettings.OrderBy(x => x.Key).ToListAsync(cancellationToken)
+            },
+            "users" => new AdminDashboardViewModel
+            {
+                Users = await userManager.Users.OrderBy(x => x.Email).ToListAsync(cancellationToken)
+            },
+            _ => new AdminDashboardViewModel()
+        };
     }
 
     [HttpPost]
@@ -388,16 +488,31 @@ public sealed class ManagementController(
         return Success("Compte utilisateur mis à jour.", "users");
     }
 
+
+    private static string GetPageAction(string section) => section switch
+    {
+        "content" => nameof(Content),
+        "collections" => nameof(Collections),
+        "photographies" => nameof(Photographies),
+        "media" => nameof(Media),
+        "profile" => nameof(Profile),
+        "messages" => nameof(Messages),
+        "navigation" => nameof(Navigation),
+        "settings" => nameof(Settings),
+        "users" => nameof(Users),
+        _ => nameof(Index)
+    };
+
     private IActionResult Fail(string message, string section)
     {
         TempData["ErrorMessage"] = message;
-        return Redirect($"/Admin/Management/Index#{section}");
+        return RedirectToAction(GetPageAction(section));
     }
 
     private IActionResult Success(string message, string section)
     {
         TempData["StatusMessage"] = message;
-        return Redirect($"/Admin/Management/Index#{section}");
+        return RedirectToAction(GetPageAction(section));
     }
 
     private static bool IsSafeLocalPath(string? value) =>
