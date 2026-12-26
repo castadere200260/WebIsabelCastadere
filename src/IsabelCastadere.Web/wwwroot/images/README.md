@@ -41,4 +41,4 @@ wwwroot/images/
 | `collections/nature.webp` | Vignette de la collection Nature |
 | `collections/regards-artistiques.webp` | Vignette de la collection Regards artistiques |
 
-Les images de démonstration externes actuellement référencées dans `css/site.css` seront remplacées par ces fichiers lorsque les photographies définitives seront ajoutées.
+Le fichier `css/site.css` référence déjà les chemins locaux indiqués ci-dessus. Ajoutez les photographies définitives avec ces noms dans les dossiers correspondants : tant que les fichiers image ne sont pas présents, les emplacements concernés ne peuvent pas afficher de photographie.
