@@ -35,7 +35,7 @@ Le script :
 - attend que PostgreSQL soit `healthy` ;
 - génère `src/IsabelCastadere.Web/appsettings.Development.json` avec la chaîne de connexion locale.
 
-Aucune configuration Visual Studio User Secrets n'est utilisée. Le fichier `appsettings.Development.json` est ignoré par Git et ne doit jamais être ajouté au dépôt.
+La connexion locale est écrite uniquement dans ce fichier de configuration, ignoré par Git. Il ne doit jamais être ajouté au dépôt.
 
 Pour recréer entièrement la base (conteneur et données) :
 
