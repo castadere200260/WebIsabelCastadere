@@ -2,24 +2,81 @@
 @{
     ViewData["Title"] = "Contact";
     var introImage = Model.Image("intro", string.Empty);
+    var artistName = Model.Profile?.DisplayName ?? "Isabel Castadere";
 }
-<section class="page-intro"><p class="eyebrow dark">PRENONS CONTACT</p><h1>@Model.Title("intro", "Parlons de votre projet.")</h1><p>@Model.Body("intro", "Pour une collaboration, une exposition ou simplement échanger autour de la photographie.")</p>
-@if (!string.IsNullOrWhiteSpace(introImage)) { <img class="page-intro-image" src="@introImage" alt="Photographie d’introduction de la page contact" /> }
+<section class="page-intro contact-intro">
+    <p class="eyebrow dark">PRENONS CONTACT</p>
+    <h1>@Model.Title("intro", "Parlons de votre projet.")</h1>
+    <p>@Model.Body("intro", "Pour une collaboration, une exposition ou simplement échanger autour de la photographie.")</p>
+    @if (!string.IsNullOrWhiteSpace(introImage))
+    {
+        <img class="page-intro-image" src="@introImage" alt="Photographie d’introduction de la page contact" />
+    }
 </section>
+
 <section class="contact-panel">
-    <p>Écrivez à @Model.Profile?.DisplayName</p>
-    @if (TempData["ContactSent"] is string sent) { <div class="contact-success">@sent</div> }
-    @if (!string.IsNullOrWhiteSpace(Model.Profile?.ContactEmail)) { <a class="contact-email" href="mailto:@Model.Profile.ContactEmail">@Model.Profile.ContactEmail</a> }
-    <form asp-action="Index" method="post" class="contact-form">
-        <div asp-validation-summary="ModelOnly" class="contact-validation"></div>
-        <label asp-for="Form.Name">Votre nom<input asp-for="Form.Name" autocomplete="name" /></label>
-        <span asp-validation-for="Form.Name"></span>
-        <label asp-for="Form.Email">Votre e-mail<input asp-for="Form.Email" autocomplete="email" /></label>
-        <span asp-validation-for="Form.Email"></span>
-        <label asp-for="Form.Subject">Sujet<input asp-for="Form.Subject" /></label>
-        <span asp-validation-for="Form.Subject"></span>
-        <label asp-for="Form.Message">Votre message<textarea asp-for="Form.Message" rows="6"></textarea></label>
-        <span asp-validation-for="Form.Message"></span>
-        <button class="button button-gold" type="submit">Envoyer le message ↗</button>
-    </form>
+    <div class="contact-information">
+        <p class="contact-kicker">UN PREMIER ÉCHANGE</p>
+        <h2>Écrivez à<br /><em>@artistName</em></h2>
+        <p class="contact-description">Une question, un projet photographique, une exposition ou une collaboration ? Décrivez votre demande dans le formulaire. Isabel pourra vous répondre à l’adresse e-mail indiquée.</p>
+        @if (!string.IsNullOrWhiteSpace(Model.Profile?.ContactEmail))
+        {
+            <a class="contact-email" href="mailto:@Model.Profile.ContactEmail">
+                <span>Également par e-mail</span>
+                @Model.Profile.ContactEmail
+                <span aria-hidden="true">↗</span>
+            </a>
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.Profile?.Location))
+        {
+            <p class="contact-location">@Model.Profile.Location</p>
+        }
+    </div>
+
+    <div class="contact-form-card">
+        @if (TempData["ContactSent"] is string sent)
+        {
+            <div class="contact-success" role="status">
+                <span aria-hidden="true">✓</span>
+                <div><strong>Message enregistré</strong><p>@sent</p></div>
+            </div>
+        }
+
+        <form asp-controller="Contact" asp-action="Index" method="post" class="contact-form">
+            <div asp-validation-summary="ModelOnly" class="contact-validation" role="alert"></div>
+
+            <div class="contact-form-grid">
+                <div class="contact-field">
+                    <label asp-for="Form.Name">Votre nom <span>*</span></label>
+                    <input asp-for="Form.Name" autocomplete="name" placeholder="Prénom et nom" required />
+                    <span asp-validation-for="Form.Name" class="field-validation"></span>
+                </div>
+
+                <div class="contact-field">
+                    <label asp-for="Form.Email">Votre adresse e-mail <span>*</span></label>
+                    <input asp-for="Form.Email" type="email" autocomplete="email" placeholder="vous@exemple.fr" required />
+                    <span asp-validation-for="Form.Email" class="field-validation"></span>
+                </div>
+
+                <div class="contact-field contact-field-full">
+                    <label asp-for="Form.Subject">Sujet <span>*</span></label>
+                    <input asp-for="Form.Subject" placeholder="Objet de votre message" required />
+                    <span asp-validation-for="Form.Subject" class="field-validation"></span>
+                </div>
+
+                <div class="contact-field contact-field-full">
+                    <label asp-for="Form.Message">Votre message <span>*</span></label>
+                    <textarea asp-for="Form.Message" rows="7" placeholder="Présentez votre demande en quelques lignes…" required></textarea>
+                    <span asp-validation-for="Form.Message" class="field-validation"></span>
+                </div>
+            </div>
+
+            <div class="contact-form-footer">
+                <p><span>*</span> Champs obligatoires. Votre message sera enregistré dans l’espace d’administration pour qu’Isabel puisse le consulter.</p>
+                <button class="button button-gold contact-submit" type="submit">
+                    Envoyer le message <span aria-hidden="true">↗</span>
+                </button>
+            </div>
+        </form>
+    </div>
 </section>

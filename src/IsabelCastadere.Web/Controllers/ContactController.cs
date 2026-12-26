@@ -31,7 +31,7 @@ public sealed class ContactController(PortfolioDbContext db) : Controller
             Message = form.Message.Trim()
         });
         await db.SaveChangesAsync(cancellationToken);
-        TempData["ContactSent"] = "Votre message a bien été envoyé. Merci pour votre intérêt.";
+        TempData["ContactSent"] = "Votre message a bien été enregistré. Isabel pourra le consulter dans son espace d’administration et vous répondre à l’adresse indiquée.";
         return RedirectToAction(nameof(Index));
     }
 

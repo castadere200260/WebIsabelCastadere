@@ -89,7 +89,7 @@ L'espace `/Admin` permet de gérer :
 - **Photographies** : ajout multiple et gestion des photos directement dans leur collection.
 - **Médiathèque** : téléversement JPG, PNG et WebP (15 Mo maximum), aperçu, réutilisation et suppression des images non utilisées.
 - **Profil artiste** : nom, signature, biographie, portrait, contact et réseaux sociaux.
-- **Messages de contact** : consultation, marquage lu/non lu et suppression.
+- **Messages de contact** : les demandes du formulaire public sont validées puis enregistrées dans PostgreSQL ; elles sont consultables, marquables comme lues/non lues et supprimables dans l’administration. Aucun e-mail automatique n’est envoyé tant qu’un service SMTP n’est pas configuré.
 - **Menus du site** : libellés, URL, visibilité, ordre et ouverture dans un nouvel onglet.
 - **Paramètres** : titre, signature et description SEO, ainsi que des paramètres personnalisés.
 - **Utilisateurs & rôles** : création de comptes Administrateur/Éditeur et activation/désactivation des comptes (réservé aux Administrateurs).
