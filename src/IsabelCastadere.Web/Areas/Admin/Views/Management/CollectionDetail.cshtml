@@ -1,0 +1,148 @@
+@model AdminDashboardViewModel
+@{
+    var collection = Model.SelectedCollection ?? throw new InvalidOperationException("Collection introuvable.");
+    ViewData["Title"] = collection.Name;
+    var cover = string.IsNullOrWhiteSpace(collection.CoverImagePath) ? "/images/collections/paysages.webp" : collection.CoverImagePath;
+}
+<section class="admin-page-section collection-detail-page">
+    <div class="collection-breadcrumb">
+        <a asp-action="Collections">← Toutes les collections</a>
+        <span>/</span>
+        <span>@collection.Name</span>
+    </div>
+
+    <div class="collection-detail-header">
+        <img src="@cover" alt="" />
+        <div class="collection-detail-info">
+            <span class="admin-kicker">COLLECTION</span>
+            <h1>@collection.Name</h1>
+            <p>@(collection.Description ?? "Ajoutez une description pour présenter cette galerie.")</p>
+            <div class="collection-detail-meta">
+                <span><strong>@Model.Photographies.Count</strong> photographie(s)</span>
+                <span class="status-chip @(collection.IsPublished ? "published" : "draft")">@(collection.IsPublished ? "Publiée sur le site" : "Brouillon")</span>
+            </div>
+            <details class="collection-edit">
+                <summary>Modifier la collection</summary>
+                <form asp-action="SaveCollection" method="post" class="admin-form grid-form">
+                    <input type="hidden" name="id" value="@collection.Id" />
+                    <label>Nom<input name="name" value="@collection.Name" required /></label>
+                    <label>Ordre<input name="sortOrder" type="number" value="@collection.SortOrder" /></label>
+                    <label class="wide">Description<textarea name="description" rows="2">@collection.Description</textarea></label>
+                    <label class="wide">Image de couverture<input name="coverImagePath" value="@collection.CoverImagePath" placeholder="La première photo ajoutée peut servir de couverture." /></label>
+                    <label class="check-label"><input name="isPublished" type="checkbox" value="true" checked="@collection.IsPublished" /> Publier sur le site</label>
+                    <div class="wide"><button class="button button-primary" type="submit">Enregistrer</button></div>
+                </form>
+            </details>
+        </div>
+    </div>
+
+    <section class="photo-upload-panel">
+        <div class="photo-upload-heading">
+            <div>
+                <span class="admin-kicker">AJOUTER À « @collection.Name.ToUpperInvariant() »</span>
+                <h2>Ajouter des photographies</h2>
+                <p>Sélectionnez plusieurs fichiers : ils seront automatiquement ajoutés à cette collection.</p>
+            </div>
+            <span class="upload-format-note">JPG · PNG · WEBP</span>
+        </div>
+        <form asp-action="UploadCollectionPhotographies" method="post" enctype="multipart/form-data" class="collection-upload-form">
+            <input type="hidden" name="id" value="@collection.Id" />
+            <label class="upload-dropzone" for="collection-photos">
+                <span class="upload-dropzone-icon">＋</span>
+                <strong>Choisir les photographies</strong>
+                <span>ou déposer vos fichiers ici</span>
+                <small>Jusqu’à 20 photos · 15 Mo maximum par fichier</small>
+                <input id="collection-photos" type="file" name="files" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple required />
+            </label>
+            <div class="upload-selection" id="upload-selection" aria-live="polite">Aucun fichier sélectionné</div>
+            <label class="upload-publish-option"><input type="checkbox" name="publish" value="true" checked /> Publier les photographies sur le site après l’ajout</label>
+            <button type="submit" class="button button-primary upload-submit">Ajouter à cette collection</button>
+        </form>
+    </section>
+
+    <section class="collection-photos-section">
+        <div class="section-title">
+            <div>
+                <span class="admin-kicker">CONTENU DE LA COLLECTION</span>
+                <h2>Photographies <span class="section-count">@Model.Photographies.Count</span></h2>
+                <p>Modifiez le titre, la description et la publication de chaque photographie directement ici.</p>
+            </div>
+        </div>
+
+        @if (Model.Photographies.Count == 0)
+        {
+            <div class="empty-state">
+                <span class="empty-state-icon">▧</span>
+                <h2>Cette collection est encore vide</h2>
+                <p>Ajoutez vos premières photographies avec le formulaire ci-dessus. La première photo pourra devenir la couverture de la collection.</p>
+            </div>
+        }
+        else
+        {
+            <div class="collection-photo-grid">
+                @foreach (var photo in Model.Photographies)
+                {
+                    <article class="collection-photo-card">
+                        <div class="collection-photo-preview">
+                            <img src="@photo.ImagePath" alt="@photo.AltText" loading="lazy" />
+                            <span class="status-chip @(photo.IsPublished ? "published" : "draft")">@(photo.IsPublished ? "Publiée" : "Brouillon")</span>
+                        </div>
+                        <form asp-action="SavePhotography" method="post" class="collection-photo-form">
+                            <input type="hidden" name="id" value="@photo.Id" />
+                            <input type="hidden" name="collectionId" value="@collection.Id" />
+                            <input type="hidden" name="imagePath" value="@photo.ImagePath" />
+                            <label>Titre<input name="title" value="@photo.Title" required maxlength="180" /></label>
+                            <label>Texte alternatif<input name="altText" value="@photo.AltText" maxlength="300" /></label>
+                            <label>Description<textarea name="description" rows="2" maxlength="2000">@photo.Description</textarea></label>
+                            <div class="photo-card-controls">
+                                <label>Ordre<input name="sortOrder" type="number" value="@photo.SortOrder" /></label>
+                                <label class="upload-publish-option"><input name="isPublished" type="checkbox" value="true" checked="@photo.IsPublished" /> Publiée</label>
+                            </div>
+                            <button class="button button-primary" type="submit">Enregistrer</button>
+                        </form>
+                        <form asp-action="DeletePhotography" method="post" class="photo-delete-form" onsubmit="return confirm('Supprimer définitivement cette photographie ?');">
+                            <input type="hidden" name="id" value="@photo.Id" />
+                            <button class="button button-danger" type="submit">Supprimer la photo</button>
+                        </form>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+</section>
+
+@section Scripts {
+<script>
+(() => {
+    const input = document.getElementById("collection-photos");
+    const selection = document.getElementById("upload-selection");
+    const dropzone = document.querySelector(".upload-dropzone");
+    if (!input || !selection || !dropzone) return;
+
+    const showFiles = files => {
+        if (!files || files.length === 0) {
+            selection.textContent = "Aucun fichier sélectionné";
+            return;
+        }
+        selection.textContent = files.length + " fichier(s) sélectionné(s) : " +
+            Array.from(files).slice(0, 4).map(file => file.name).join(", ") +
+            (files.length > 4 ? " et " + (files.length - 4) + " autre(s)" : "");
+    };
+
+    input.addEventListener("change", () => showFiles(input.files));
+    ["dragenter", "dragover"].forEach(eventName => dropzone.addEventListener(eventName, event => {
+        event.preventDefault();
+        dropzone.classList.add("is-dragging");
+    }));
+    ["dragleave", "drop"].forEach(eventName => dropzone.addEventListener(eventName, event => {
+        event.preventDefault();
+        dropzone.classList.remove("is-dragging");
+    }));
+    dropzone.addEventListener("drop", event => {
+        if (!event.dataTransfer?.files?.length) return;
+        input.files = event.dataTransfer.files;
+        showFiles(input.files);
+    });
+})();
+</script>
+}

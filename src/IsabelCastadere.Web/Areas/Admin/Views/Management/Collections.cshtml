@@ -2,32 +2,90 @@
 @{
     ViewData["Title"] = "Collections";
 }
-<section class="admin-section admin-page-section">
-    <div class="section-title"><div><span class="admin-kicker">PORTFOLIO</span><h1>Collections</h1><p>Créez les catégories de galeries, leurs couvertures et leur ordre d’affichage.</p></div></div>
-    <div class="admin-card">
-        <h3>Nouvelle collection</h3>
-        <form asp-action="SaveCollection" method="post" class="admin-form grid-form">
-            <label>Nom<input name="name" required /></label><label>Description<input name="description" /></label>
-            <label class="wide">Image de couverture<input name="coverImagePath" placeholder="/uploads/collection.webp" /></label>
-            <label>Ordre<input name="sortOrder" type="number" value="50" /></label>
-            <label class="check-label"><input name="isPublished" type="checkbox" value="true" checked /> Publier</label>
-            <div class="wide"><button class="button button-primary" type="submit">Ajouter la collection</button></div>
-        </form>
+<section class="admin-page-section">
+    <div class="page-heading-row">
+        <div>
+            <span class="admin-kicker">PORTFOLIO PHOTOGRAPHIQUE</span>
+            <h1>Vos collections</h1>
+            <p>Chaque collection possède sa propre galerie. Ouvrez une collection pour y ajouter et organiser ses photographies.</p>
+        </div>
+        <a class="button button-primary" href="#new-collection">+ Créer une collection</a>
     </div>
-    @foreach (var collection in Model.Collections)
+
+    <div class="collection-admin-grid">
+        @foreach (var collection in Model.Collections)
+        {
+            var photoCount = Model.PhotographyCounts.GetValueOrDefault(collection.Id);
+            var cover = string.IsNullOrWhiteSpace(collection.CoverImagePath)
+                ? "/images/collections/paysages.webp"
+                : collection.CoverImagePath;
+            <article class="collection-admin-card">
+                <a class="collection-admin-cover" asp-action="CollectionDetail" asp-route-id="@collection.Id">
+                    <img src="@cover" alt="" loading="lazy" />
+                    <span class="collection-photo-count">@photoCount photo(s)</span>
+                </a>
+                <div class="collection-admin-body">
+                    <div class="collection-admin-title">
+                        <div>
+                            <h2>@collection.Name</h2>
+                            <span class="status-chip @(collection.IsPublished ? "published" : "draft")">@(collection.IsPublished ? "Publiée" : "Brouillon")</span>
+                        </div>
+                        <a class="button button-primary" asp-action="CollectionDetail" asp-route-id="@collection.Id">Gérer les photos <span aria-hidden="true">→</span></a>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(collection.Description))
+                    {
+                        <p>@collection.Description</p>
+                    }
+                    <details class="collection-edit">
+                        <summary>Modifier les informations de la collection</summary>
+                        <form asp-action="SaveCollection" method="post" class="admin-form grid-form">
+                            <input type="hidden" name="id" value="@collection.Id" />
+                            <label>Nom de la collection<input name="name" value="@collection.Name" required /></label>
+                            <label>Ordre d’affichage<input name="sortOrder" type="number" value="@collection.SortOrder" /></label>
+                            <label class="wide">Description<textarea name="description" rows="2">@collection.Description</textarea></label>
+                            <label class="wide">Chemin de couverture<input name="coverImagePath" value="@collection.CoverImagePath" placeholder="La première photo ajoutée peut servir de couverture." /></label>
+                            <label class="check-label"><input name="isPublished" type="checkbox" value="true" checked="@collection.IsPublished" /> Afficher sur le site</label>
+                            <div class="wide"><button class="button button-primary" type="submit">Enregistrer la collection</button></div>
+                        </form>
+                    </details>
+                    @if (photoCount == 0)
+                    {
+                        <form asp-action="DeleteCollection" method="post" class="collection-delete-form" onsubmit="return confirm('Supprimer cette collection ?');">
+                            <input type="hidden" name="id" value="@collection.Id" />
+                            <button class="button button-danger" type="submit">Supprimer la collection vide</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <p class="collection-protection-note">Les photographies doivent être déplacées ou supprimées avant de supprimer cette collection.</p>
+                    }
+                </div>
+            </article>
+        }
+    </div>
+
+    @if (Model.Collections.Count == 0)
     {
-        <div class="admin-card">
-            <div class="card-heading"><h3>@collection.Name</h3><span class="status-chip @(collection.IsPublished ? "published" : "draft")">@(collection.IsPublished ? "Publiée" : "Brouillon")</span></div>
-            <form asp-action="SaveCollection" method="post" class="admin-form grid-form">
-                <input type="hidden" name="id" value="@collection.Id" />
-                <label>Nom<input name="name" value="@collection.Name" required /></label>
-                <label>Description<input name="description" value="@collection.Description" /></label>
-                <label class="wide">Image de couverture<input name="coverImagePath" value="@collection.CoverImagePath" /></label>
-                <label>Ordre<input name="sortOrder" type="number" value="@collection.SortOrder" /></label>
-                <label class="check-label"><input name="isPublished" type="checkbox" value="true" checked="@collection.IsPublished" /> Publier</label>
-                <div class="wide"><button class="button button-primary" type="submit">Enregistrer</button></div>
-            </form>
-            <form asp-action="DeleteCollection" method="post" class="inline-form" onsubmit="return confirm('Supprimer cette collection ?');"><input type="hidden" name="id" value="@collection.Id" /><button class="button button-danger" type="submit">Supprimer</button></form>
+        <div class="empty-state">
+            <span class="empty-state-icon">▦</span>
+            <h2>Aucune collection pour le moment</h2>
+            <p>Créez votre première collection pour commencer à construire le portfolio.</p>
         </div>
     }
+
+    <section id="new-collection" class="admin-card new-collection-panel">
+        <div class="new-collection-intro">
+            <span class="admin-kicker">NOUVELLE GALERIE</span>
+            <h2>Créer une collection</h2>
+            <p>Exemples : Portraits, Paysages, Nature, Voyages ou Reportages.</p>
+        </div>
+        <form asp-action="SaveCollection" method="post" class="admin-form grid-form">
+            <label>Nom de la collection<input name="name" placeholder="Ex. Portraits" required /></label>
+            <label>Ordre d’affichage<input name="sortOrder" type="number" value="50" /></label>
+            <label class="wide">Description<textarea name="description" rows="2" placeholder="Présentez en quelques mots cette galerie."></textarea></label>
+            <input type="hidden" name="coverImagePath" value="" />
+            <label class="check-label"><input name="isPublished" type="checkbox" value="true" checked /> Publier sur le site</label>
+            <div class="wide"><button class="button button-primary" type="submit">Créer la collection</button></div>
+        </form>
+    </section>
 </section>

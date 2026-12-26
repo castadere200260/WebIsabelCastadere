@@ -13,6 +13,8 @@ public sealed class AdminDashboardViewModel
     public ArtistProfile Profile { get; init; } = new();
     public List<ContentBlock> ContentBlocks { get; init; } = [];
     public List<Collection> Collections { get; init; } = [];
+    public Dictionary<Guid, int> PhotographyCounts { get; init; } = [];
+    public Collection? SelectedCollection { get; init; }
     public List<Photography> Photographies { get; init; } = [];
     public List<ContactMessage> Messages { get; init; } = [];
     public List<NavigationItem> NavigationItems { get; init; } = [];

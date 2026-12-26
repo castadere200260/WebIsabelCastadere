@@ -14,7 +14,7 @@
 
     <div class="stat-grid">
         <a class="stat-card stat-link" asp-action="Collections"><span>Collections</span><strong>@Model.CollectionsCount</strong><small>Gérer les galeries →</small></a>
-        <a class="stat-card stat-link" asp-action="Photographies"><span>Photographies publiées</span><strong>@Model.PublishedPhotographiesCount</strong><small>Gérer les photos →</small></a>
+        <a class="stat-card stat-link" asp-action="Collections"><span>Photographies publiées</span><strong>@Model.PublishedPhotographiesCount</strong><small>Gérer les collections et leurs photos →</small></a>
         <a class="stat-card stat-link" asp-action="Messages"><span>Messages non lus</span><strong>@Model.UnreadMessagesCount</strong><small>Lire les messages →</small></a>
         <a class="stat-card stat-link" asp-action="Content"><span>Blocs de contenu</span><strong>@Model.ContentBlocksCount</strong><small>Modifier les textes →</small></a>
     </div>
@@ -32,7 +32,7 @@
             <span class="admin-kicker">PHOTOGRAPHIES</span>
             <div class="dashboard-link-grid">
                 <a class="dashboard-link-card" asp-action="Collections"><span class="dashboard-link-icon">▦</span><span><strong>Collections</strong><small>Créer et organiser les galeries.</small></span><b>→</b></a>
-                <a class="dashboard-link-card" asp-action="Photographies"><span class="dashboard-link-icon">▧</span><span><strong>Photographies</strong><small>Ajouter et publier les photos.</small></span><b>→</b></a>
+                <a class="dashboard-link-card" asp-action="Collections"><span class="dashboard-link-icon">▧</span><span><strong>Photographies par collection</strong><small>Ouvrir une collection pour ajouter et organiser ses photos.</small></span><b>→</b></a>
                 <a class="dashboard-link-card" asp-action="Media"><span class="dashboard-link-icon">▣</span><span><strong>Bibliothèque d’images</strong><small>Téléverser et retrouver les fichiers.</small></span><b>→</b></a>
             </div>
         </section>

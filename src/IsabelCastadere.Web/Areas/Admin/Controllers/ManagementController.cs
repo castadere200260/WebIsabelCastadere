@@ -53,11 +53,32 @@ public sealed class ManagementController(
     }
 
     [HttpGet]
-    public async Task<IActionResult> Photographies(CancellationToken cancellationToken)
+    public IActionResult Photographies()
     {
-        ViewData["Title"] = "Photographies";
-        ViewData["AdminPage"] = "Photographies";
-        return View(await LoadPageModelAsync("photographies", cancellationToken));
+        return RedirectToAction(nameof(Collections));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> CollectionDetail(Guid id, CancellationToken cancellationToken)
+    {
+        var collection = await db.Collections.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+
+        if (collection is null)
+            return NotFound();
+
+        ViewData["Title"] = collection.Name;
+        ViewData["AdminPage"] = "Collections";
+
+        return View(new AdminDashboardViewModel
+        {
+            SelectedCollection = collection,
+            Photographies = await db.Photographies.AsNoTracking()
+                .Where(x => x.CollectionId == id)
+                .OrderBy(x => x.SortOrder)
+                .ThenByDescending(x => x.CreatedAt)
+                .ToListAsync(cancellationToken)
+        });
     }
 
     [HttpGet]
@@ -119,12 +140,16 @@ public sealed class ManagementController(
             },
             "collections" => new AdminDashboardViewModel
             {
-                Collections = await db.Collections.OrderBy(x => x.SortOrder).ToListAsync(cancellationToken)
+                Collections = await db.Collections.AsNoTracking().OrderBy(x => x.SortOrder).ToListAsync(cancellationToken),
+                PhotographyCounts = await db.Photographies.AsNoTracking()
+                    .Where(x => x.CollectionId.HasValue)
+                    .GroupBy(x => x.CollectionId!.Value)
+                    .Select(group => new { CollectionId = group.Key, Count = group.Count() })
+                    .ToDictionaryAsync(x => x.CollectionId, x => x.Count, cancellationToken)
             },
             "photographies" => new AdminDashboardViewModel
             {
-                Collections = await db.Collections.OrderBy(x => x.SortOrder).ToListAsync(cancellationToken),
-                Photographies = await db.Photographies.Include(x => x.Collection).OrderBy(x => x.SortOrder).ToListAsync(cancellationToken)
+                Collections = await db.Collections.AsNoTracking().OrderBy(x => x.SortOrder).ToListAsync(cancellationToken)
             },
             "media" => new AdminDashboardViewModel
             {
@@ -248,7 +273,8 @@ public sealed class ManagementController(
         item.SortOrder = sortOrder;
         if (!id.HasValue) db.Collections.Add(item);
         await db.SaveChangesAsync(cancellationToken);
-        return Success("Collection enregistrée.", "collections");
+        TempData["StatusMessage"] = "Collection enregistrée. Vous pouvez maintenant y ajouter des photographies.";
+        return RedirectToAction(nameof(CollectionDetail), new { id = item.Id });
     }
 
     [HttpPost]
@@ -256,8 +282,165 @@ public sealed class ManagementController(
     public async Task<IActionResult> DeleteCollection(Guid id, CancellationToken cancellationToken)
     {
         var item = await db.Collections.FindAsync([id], cancellationToken);
-        if (item is not null) { db.Collections.Remove(item); await db.SaveChangesAsync(cancellationToken); }
-        return Success("Collection supprimée. Les photographies associées ont été conservées.", "collections");
+        if (item is null)
+            return Success("Collection introuvable ou déjà supprimée.", "collections");
+
+        var photoCount = await db.Photographies.CountAsync(x => x.CollectionId == id, cancellationToken);
+        if (photoCount > 0)
+            return Fail($"Cette collection contient {photoCount} photographie(s). Supprimez ou déplacez d’abord ses photographies.", "collections");
+
+        db.Collections.Remove(item);
+        await db.SaveChangesAsync(cancellationToken);
+        return Success("Collection supprimée.", "collections");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [RequestSizeLimit(320L * 1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 320L * 1024 * 1024)]
+    public async Task<IActionResult> UploadCollectionPhotographies(
+        Guid id,
+        List<IFormFile> files,
+        bool publish,
+        CancellationToken cancellationToken)
+    {
+        var collection = await db.Collections.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+        if (collection is null)
+            return NotFound();
+
+        if (files is null || files.Count == 0)
+            return Fail("Sélectionnez au moins une photographie.", "collections");
+
+        if (files.Count > 20)
+            return Fail("Vous pouvez téléverser au maximum 20 photographies à la fois.", "collections");
+
+        var webRoot = environment.WebRootPath;
+        if (string.IsNullOrWhiteSpace(webRoot))
+            webRoot = Path.Combine(environment.ContentRootPath, "wwwroot");
+
+        var uploadDirectory = Path.Combine(webRoot, "uploads", "collections", collection.Id.ToString("N"));
+        Directory.CreateDirectory(uploadDirectory);
+
+        var existingSlugs = await db.Photographies
+            .Select(x => x.Slug)
+            .ToListAsync(cancellationToken);
+        var usedSlugs = new HashSet<string>(existingSlugs, StringComparer.OrdinalIgnoreCase);
+        var nextSortOrder = (await db.Photographies
+            .Where(x => x.CollectionId == id)
+            .Select(x => (int?)x.SortOrder)
+            .MaxAsync(cancellationToken) ?? 0) + 10;
+
+        var uploadedPaths = new List<string>();
+        var ignoredFiles = new List<string>();
+        var addedCount = 0;
+
+        foreach (var file in files)
+        {
+            if (file is null || file.Length == 0)
+            {
+                ignoredFiles.Add("un fichier vide");
+                continue;
+            }
+
+            if (file.Length > 15L * 1024 * 1024)
+            {
+                ignoredFiles.Add(Path.GetFileName(file.FileName) + " (plus de 15 Mo)");
+                continue;
+            }
+
+            var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+            var contentType = extension switch
+            {
+                ".jpg" or ".jpeg" => "image/jpeg",
+                ".png" => "image/png",
+                ".webp" => "image/webp",
+                _ => null
+            };
+
+            if (contentType is null || !await HasValidImageSignatureAsync(file, extension, cancellationToken))
+            {
+                ignoredFiles.Add(Path.GetFileName(file.FileName) + " (format d’image non valide)");
+                continue;
+            }
+
+            var title = BuildPhotoTitle(file.FileName);
+            if (string.IsNullOrWhiteSpace(title))
+                title = "Photographie " + (addedCount + 1);
+
+            var baseSlug = Slugify(title);
+            if (string.IsNullOrWhiteSpace(baseSlug))
+                baseSlug = Guid.NewGuid().ToString("N");
+
+            var slug = baseSlug;
+            var suffix = 2;
+            while (!usedSlugs.Add(slug))
+                slug = baseSlug + "-" + suffix++;
+
+            var fileName = Guid.NewGuid().ToString("N") + extension;
+            var destination = Path.Combine(uploadDirectory, fileName);
+            var relativePath = "/uploads/collections/" + collection.Id.ToString("N") + "/" + fileName;
+
+            await using (var stream = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                await file.CopyToAsync(stream, cancellationToken);
+
+            uploadedPaths.Add(destination);
+
+            db.Photographies.Add(new Photography
+            {
+                Title = title,
+                Slug = slug,
+                ImagePath = relativePath,
+                AltText = title,
+                CollectionId = collection.Id,
+                IsPublished = publish,
+                SortOrder = nextSortOrder,
+                CreatedAt = DateTimeOffset.UtcNow
+            });
+
+            db.MediaAssets.Add(new MediaAsset
+            {
+                FileName = Path.GetFileName(file.FileName),
+                RelativePath = relativePath,
+                ContentType = contentType,
+                SizeBytes = file.Length,
+                AltText = title
+            });
+
+            if (string.IsNullOrWhiteSpace(collection.CoverImagePath))
+                collection.CoverImagePath = relativePath;
+
+            nextSortOrder += 10;
+            addedCount++;
+        }
+
+        if (addedCount == 0)
+        {
+            foreach (var path in uploadedPaths)
+                if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
+
+            var detailError = ignoredFiles.Count == 0
+                ? "Aucune photographie valide n’a été téléversée."
+                : "Aucune photographie n’a été ajoutée : " + string.Join(", ", ignoredFiles);
+            TempData["ErrorMessage"] = detailError;
+            return RedirectToAction(nameof(CollectionDetail), new { id });
+        }
+
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch
+        {
+            foreach (var path in uploadedPaths)
+                if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
+            throw;
+        }
+
+        TempData["StatusMessage"] = addedCount + " photographie(s) ajoutée(s) à la collection « " + collection.Name + " ».";
+        if (ignoredFiles.Count > 0)
+            TempData["ErrorMessage"] = "Fichiers ignorés : " + string.Join(", ", ignoredFiles);
+
+        return RedirectToAction(nameof(CollectionDetail), new { id });
     }
 
     [HttpPost]
@@ -287,7 +470,12 @@ public sealed class ManagementController(
         item.SortOrder = sortOrder;
         if (!id.HasValue) db.Photographies.Add(item);
         await db.SaveChangesAsync(cancellationToken);
-        return Success("Photographie enregistrée.", "photographies");
+
+        TempData["StatusMessage"] = "Photographie mise à jour.";
+        if (collectionId.HasValue)
+            return RedirectToAction(nameof(CollectionDetail), new { id = collectionId.Value });
+
+        return RedirectToAction(nameof(Collections));
     }
 
     [HttpPost]
@@ -295,8 +483,22 @@ public sealed class ManagementController(
     public async Task<IActionResult> DeletePhotography(Guid id, CancellationToken cancellationToken)
     {
         var item = await db.Photographies.FindAsync([id], cancellationToken);
-        if (item is not null) { db.Photographies.Remove(item); await db.SaveChangesAsync(cancellationToken); }
-        return Success("Photographie supprimée.", "photographies");
+        if (item is null)
+            return Success("Photographie introuvable ou déjà supprimée.", "collections");
+
+        var collectionId = item.CollectionId;
+        var media = await db.MediaAssets.FirstOrDefaultAsync(x => x.RelativePath == item.ImagePath, cancellationToken);
+        if (media is not null)
+            db.MediaAssets.Remove(media);
+
+        DeleteUploadedFileIfSafe(item.ImagePath);
+        db.Photographies.Remove(item);
+        await db.SaveChangesAsync(cancellationToken);
+
+        TempData["StatusMessage"] = "Photographie supprimée.";
+        return collectionId.HasValue
+            ? RedirectToAction(nameof(CollectionDetail), new { id = collectionId.Value })
+            : RedirectToAction(nameof(Collections));
     }
 
     [HttpPost]
@@ -526,6 +728,58 @@ public sealed class ManagementController(
 
     private static string CleanKey(string? value) =>
         Regex.Replace((value ?? string.Empty).Trim().ToLowerInvariant(), @"[^a-z0-9_-]+", "-").Trim('-');
+
+
+    private static string BuildPhotoTitle(string fileName)
+    {
+        var title = Path.GetFileNameWithoutExtension(Path.GetFileName(fileName));
+        title = title.Replace('_', ' ').Replace('-', ' ');
+        return Regex.Replace(title, @"\s+", " ").Trim();
+    }
+
+    private static async Task<bool> HasValidImageSignatureAsync(
+        IFormFile file,
+        string extension,
+        CancellationToken cancellationToken)
+    {
+        await using var stream = file.OpenReadStream();
+        var header = new byte[12];
+        var read = await stream.ReadAsync(header.AsMemory(0, header.Length), cancellationToken);
+
+        return extension switch
+        {
+            ".jpg" or ".jpeg" =>
+                read >= 3 && header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF,
+            ".png" =>
+                read >= 8 && header.AsSpan(0, 8).SequenceEqual(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }),
+            ".webp" =>
+                read >= 12 &&
+                header.AsSpan(0, 4).SequenceEqual(System.Text.Encoding.ASCII.GetBytes("RIFF")) &&
+                header.AsSpan(8, 4).SequenceEqual(System.Text.Encoding.ASCII.GetBytes("WEBP")),
+            _ => false
+        };
+    }
+
+    private void DeleteUploadedFileIfSafe(string? relativePath)
+    {
+        if (string.IsNullOrWhiteSpace(relativePath) || !relativePath.StartsWith("/uploads/", StringComparison.Ordinal))
+            return;
+
+        var webRoot = environment.WebRootPath;
+        if (string.IsNullOrWhiteSpace(webRoot))
+            webRoot = Path.Combine(environment.ContentRootPath, "wwwroot");
+
+        var root = Path.GetFullPath(webRoot);
+        var path = Path.GetFullPath(Path.Combine(
+            root,
+            relativePath.TrimStart('/').Replace('/', Path.DirectorySeparatorChar)));
+
+        if (path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) &&
+            System.IO.File.Exists(path))
+        {
+            System.IO.File.Delete(path);
+        }
+    }
 
     private static string Slugify(string value)
     {
