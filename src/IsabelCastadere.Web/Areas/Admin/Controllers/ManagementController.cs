@@ -1,0 +1,448 @@
+using System.Text;
+using System.Text.RegularExpressions;
+using IsabelCastadere.Domain.Entities;
+using IsabelCastadere.Infrastructure.Identity;
+using IsabelCastadere.Infrastructure.Persistence;
+using IsabelCastadere.Web.Areas.Admin.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace IsabelCastadere.Web.Areas.Admin.Controllers;
+
+[Area("Admin")]
+[Authorize(Policy = "CanManageSite")]
+public sealed class ManagementController(
+    PortfolioDbContext db,
+    UserManager<AdminUser> userManager,
+    IWebHostEnvironment environment) : Controller
+{
+    [HttpGet]
+    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    {
+        var model = new AdminDashboardViewModel
+        {
+            UnreadMessagesCount = await db.ContactMessages.CountAsync(x => !x.IsRead, cancellationToken),
+            PublishedPhotographiesCount = await db.Photographies.CountAsync(x => x.IsPublished, cancellationToken),
+            Profile = await db.ArtistProfiles.FirstOrDefaultAsync(cancellationToken) ?? new ArtistProfile(),
+            ContentBlocks = await db.ContentBlocks.OrderBy(x => x.PageKey).ThenBy(x => x.SortOrder).ToListAsync(cancellationToken),
+            Collections = await db.Collections.OrderBy(x => x.SortOrder).ToListAsync(cancellationToken),
+            Photographies = await db.Photographies.Include(x => x.Collection).OrderBy(x => x.SortOrder).ToListAsync(cancellationToken),
+            Messages = await db.ContactMessages.OrderByDescending(x => x.ReceivedAt).Take(100).ToListAsync(cancellationToken),
+            NavigationItems = await db.NavigationItems.OrderBy(x => x.SortOrder).ToListAsync(cancellationToken),
+            Settings = await db.SiteSettings.OrderBy(x => x.Key).ToListAsync(cancellationToken),
+            MediaAssets = await db.MediaAssets.OrderByDescending(x => x.UploadedAt).Take(100).ToListAsync(cancellationToken)
+        };
+
+        if (User.IsInRole("Admin"))
+            model = new AdminDashboardViewModel
+            {
+                UnreadMessagesCount = model.UnreadMessagesCount,
+                PublishedPhotographiesCount = model.PublishedPhotographiesCount,
+                Profile = model.Profile,
+                ContentBlocks = model.ContentBlocks,
+                Collections = model.Collections,
+                Photographies = model.Photographies,
+                Messages = model.Messages,
+                NavigationItems = model.NavigationItems,
+                Settings = model.Settings,
+                MediaAssets = model.MediaAssets,
+                Users = await userManager.Users.OrderBy(x => x.Email).ToListAsync(cancellationToken)
+            };
+
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveContent(Guid? id, string pageKey, string sectionKey, string title,
+        string? body, string? imagePath, bool isPublished, int sortOrder, CancellationToken cancellationToken)
+    {
+        pageKey = CleanKey(pageKey);
+        sectionKey = CleanKey(sectionKey);
+        if (pageKey.Length is < 2 or > 80 || sectionKey.Length is < 2 or > 100 ||
+            string.IsNullOrWhiteSpace(title) || title.Length > 240 || (body?.Length ?? 0) > 20000)
+            return Fail("La page, la section et le titre sont obligatoires. Le titre est limité à 240 caractères.", "content");
+        if (!IsSafeLocalPath(imagePath))
+            return Fail("Le chemin de l’image doit être un chemin local du site (ex. /uploads/nom.webp).", "content");
+
+        var item = id.HasValue
+            ? await db.ContentBlocks.FirstOrDefaultAsync(x => x.Id == id.Value, cancellationToken)
+            : new ContentBlock();
+        if (item is null) return Fail("Bloc de contenu introuvable.", "content");
+
+        var duplicate = await db.ContentBlocks.AnyAsync(
+            x => x.PageKey == pageKey && x.SectionKey == sectionKey && x.Id != item.Id, cancellationToken);
+        if (duplicate) return Fail("Cette combinaison page/section existe déjà.", "content");
+
+        item.PageKey = pageKey;
+        item.SectionKey = sectionKey;
+        item.Title = title.Trim();
+        item.Body = body?.Trim();
+        item.ImagePath = string.IsNullOrWhiteSpace(imagePath) ? null : imagePath.Trim();
+        item.IsPublished = isPublished;
+        item.SortOrder = sortOrder;
+        item.UpdatedAt = DateTimeOffset.UtcNow;
+        if (!id.HasValue) db.ContentBlocks.Add(item);
+        await db.SaveChangesAsync(cancellationToken);
+        return Success("Bloc de contenu enregistré.", "content");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteContent(Guid id, CancellationToken cancellationToken)
+    {
+        var item = await db.ContentBlocks.FindAsync([id], cancellationToken);
+        if (item is not null) { db.ContentBlocks.Remove(item); await db.SaveChangesAsync(cancellationToken); }
+        return Success("Bloc supprimé.", "content");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveProfile(string displayName, string? tagline, string? biography,
+        string? portraitPath, string? contactEmail, string? contactPhone, string? location,
+        string? instagramUrl, string? facebookUrl, string? websiteUrl, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(displayName) || displayName.Length > 160)
+            return Fail("Le nom de l’artiste est obligatoire (160 caractères maximum).", "profile");
+        if (!IsSafeLocalPath(portraitPath))
+            return Fail("Le portrait doit utiliser un chemin local du site.", "profile");
+
+        var profile = await db.ArtistProfiles.FirstOrDefaultAsync(cancellationToken);
+        if (profile is null) { profile = new ArtistProfile(); db.ArtistProfiles.Add(profile); }
+        profile.DisplayName = displayName.Trim();
+        profile.Tagline = tagline?.Trim();
+        profile.Biography = biography?.Trim();
+        profile.PortraitPath = string.IsNullOrWhiteSpace(portraitPath) ? null : portraitPath.Trim();
+        profile.ContactEmail = contactEmail?.Trim();
+        profile.ContactPhone = contactPhone?.Trim();
+        profile.Location = location?.Trim();
+        profile.InstagramUrl = instagramUrl?.Trim();
+        profile.FacebookUrl = facebookUrl?.Trim();
+        profile.WebsiteUrl = websiteUrl?.Trim();
+        profile.UpdatedAt = DateTimeOffset.UtcNow;
+        await db.SaveChangesAsync(cancellationToken);
+        return Success("Profil artiste enregistré.", "profile");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveCollection(Guid? id, string name, string? description,
+        string? coverImagePath, bool isPublished, int sortOrder, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.Length > 160 || (description?.Length ?? 0) > 2000)
+            return Fail("Le nom de la collection est obligatoire et sa description est limitée à 2 000 caractères.", "collections");
+        if (!IsSafeLocalPath(coverImagePath))
+            return Fail("La couverture doit utiliser un chemin local du site.", "collections");
+
+        var item = id.HasValue
+            ? await db.Collections.FirstOrDefaultAsync(x => x.Id == id.Value, cancellationToken)
+            : new Collection();
+        if (item is null) return Fail("Collection introuvable.", "collections");
+        item.Name = name.Trim();
+        item.Slug = await UniqueSlugAsync(Slugify(name), item.Id, cancellationToken);
+        item.Description = description?.Trim();
+        item.CoverImagePath = string.IsNullOrWhiteSpace(coverImagePath) ? null : coverImagePath.Trim();
+        item.IsPublished = isPublished;
+        item.SortOrder = sortOrder;
+        if (!id.HasValue) db.Collections.Add(item);
+        await db.SaveChangesAsync(cancellationToken);
+        return Success("Collection enregistrée.", "collections");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteCollection(Guid id, CancellationToken cancellationToken)
+    {
+        var item = await db.Collections.FindAsync([id], cancellationToken);
+        if (item is not null) { db.Collections.Remove(item); await db.SaveChangesAsync(cancellationToken); }
+        return Success("Collection supprimée. Les photographies associées ont été conservées.", "collections");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SavePhotography(Guid? id, string title, string? description,
+        string imagePath, string? altText, Guid? collectionId, bool isPublished, int sortOrder,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(title) || title.Length > 180 ||
+            (description?.Length ?? 0) > 2000 || (altText?.Length ?? 0) > 300 || !IsSafeLocalPath(imagePath) ||
+            string.IsNullOrWhiteSpace(imagePath))
+            return Fail("Le titre et un chemin d’image local valide sont obligatoires.", "photographies");
+        if (collectionId.HasValue && !await db.Collections.AnyAsync(x => x.Id == collectionId.Value, cancellationToken))
+            return Fail("La collection sélectionnée n’existe pas.", "photographies");
+
+        var item = id.HasValue
+            ? await db.Photographies.FirstOrDefaultAsync(x => x.Id == id.Value, cancellationToken)
+            : new Photography();
+        if (item is null) return Fail("Photographie introuvable.", "photographies");
+        item.Title = title.Trim();
+        item.Slug = await UniquePhotoSlugAsync(Slugify(title), item.Id, cancellationToken);
+        item.Description = description?.Trim();
+        item.ImagePath = imagePath.Trim();
+        item.AltText = altText?.Trim();
+        item.CollectionId = collectionId;
+        item.IsPublished = isPublished;
+        item.SortOrder = sortOrder;
+        if (!id.HasValue) db.Photographies.Add(item);
+        await db.SaveChangesAsync(cancellationToken);
+        return Success("Photographie enregistrée.", "photographies");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeletePhotography(Guid id, CancellationToken cancellationToken)
+    {
+        var item = await db.Photographies.FindAsync([id], cancellationToken);
+        if (item is not null) { db.Photographies.Remove(item); await db.SaveChangesAsync(cancellationToken); }
+        return Success("Photographie supprimée.", "photographies");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToggleMessageRead(Guid id, CancellationToken cancellationToken)
+    {
+        var item = await db.ContactMessages.FindAsync([id], cancellationToken);
+        if (item is not null) { item.IsRead = !item.IsRead; await db.SaveChangesAsync(cancellationToken); }
+        return Success("État du message mis à jour.", "messages");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteMessage(Guid id, CancellationToken cancellationToken)
+    {
+        var item = await db.ContactMessages.FindAsync([id], cancellationToken);
+        if (item is not null) { db.ContactMessages.Remove(item); await db.SaveChangesAsync(cancellationToken); }
+        return Success("Message supprimé.", "messages");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveNavigation(Guid? id, string label, string url, int sortOrder,
+        bool isVisible, bool opensInNewTab, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(label) || label.Length > 100 || !IsSafeNavigationUrl(url))
+            return Fail("Le libellé et une URL locale ou HTTPS valide sont obligatoires.", "navigation");
+        var item = id.HasValue
+            ? await db.NavigationItems.FirstOrDefaultAsync(x => x.Id == id.Value, cancellationToken)
+            : new NavigationItem();
+        if (item is null) return Fail("Élément de navigation introuvable.", "navigation");
+        item.Label = label.Trim();
+        item.Url = url.Trim();
+        item.SortOrder = sortOrder;
+        item.IsVisible = isVisible;
+        item.OpensInNewTab = opensInNewTab;
+        if (!id.HasValue) db.NavigationItems.Add(item);
+        await db.SaveChangesAsync(cancellationToken);
+        return Success("Menu enregistré.", "navigation");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteNavigation(Guid id, CancellationToken cancellationToken)
+    {
+        var item = await db.NavigationItems.FindAsync([id], cancellationToken);
+        if (item is not null) { db.NavigationItems.Remove(item); await db.SaveChangesAsync(cancellationToken); }
+        return Success("Élément de menu supprimé.", "navigation");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveSetting(Guid? id, string key, string value, string? description,
+        CancellationToken cancellationToken)
+    {
+        key = CleanKey(key);
+        if (key.Length is < 2 or > 120 || string.IsNullOrWhiteSpace(value))
+            return Fail("La clé et la valeur du paramètre sont obligatoires.", "settings");
+        var item = id.HasValue
+            ? await db.SiteSettings.FirstOrDefaultAsync(x => x.Id == id.Value, cancellationToken)
+            : await db.SiteSettings.FirstOrDefaultAsync(x => x.Key == key, cancellationToken);
+        if (item is null) { item = new SiteSetting(); db.SiteSettings.Add(item); }
+        if (await db.SiteSettings.AnyAsync(x => x.Key == key && x.Id != item.Id, cancellationToken))
+            return Fail("Cette clé de paramètre existe déjà.", "settings");
+        item.Key = key;
+        item.Value = value.Trim();
+        item.Description = description?.Trim();
+        await db.SaveChangesAsync(cancellationToken);
+        return Success("Paramètre enregistré.", "settings");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteSetting(Guid id, CancellationToken cancellationToken)
+    {
+        var item = await db.SiteSettings.FindAsync([id], cancellationToken);
+        if (item is not null) { db.SiteSettings.Remove(item); await db.SaveChangesAsync(cancellationToken); }
+        return Success("Paramètre supprimé.", "settings");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [RequestSizeLimit(15 * 1024 * 1024)]
+    public async Task<IActionResult> UploadMedia(IFormFile file, string? altText, CancellationToken cancellationToken)
+    {
+        if (file is null || file.Length == 0) return Fail("Sélectionnez une image.", "media");
+        if (file.Length > 15 * 1024 * 1024) return Fail("L’image dépasse la limite de 15 Mo.", "media");
+        if ((altText?.Length ?? 0) > 300) return Fail("Le texte alternatif ne peut pas dépasser 300 caractères.", "media");
+
+        var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+        var allowed = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            [".jpg"] = "image/jpeg", [".jpeg"] = "image/jpeg",
+            [".png"] = "image/png", [".webp"] = "image/webp"
+        };
+        if (!allowed.TryGetValue(extension, out var contentType))
+            return Fail("Formats acceptés : JPG, PNG et WebP.", "media");
+        if (!string.Equals(file.ContentType, contentType, StringComparison.OrdinalIgnoreCase))
+            return Fail("Le type de fichier envoyé ne correspond pas à son extension.", "media");
+
+        var fileName = $"{Guid.NewGuid():N}{extension}";
+        var uploadDirectory = Path.Combine(environment.WebRootPath ?? "wwwroot", "uploads");
+        Directory.CreateDirectory(uploadDirectory);
+        var destination = Path.Combine(uploadDirectory, fileName);
+        await using (var stream = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            await file.CopyToAsync(stream, cancellationToken);
+
+        db.MediaAssets.Add(new MediaAsset
+        {
+            FileName = Path.GetFileName(file.FileName),
+            RelativePath = $"/uploads/{fileName}",
+            ContentType = contentType,
+            SizeBytes = file.Length,
+            AltText = altText?.Trim()
+        });
+        await db.SaveChangesAsync(cancellationToken);
+        return Success("Image téléversée. Copiez son chemin dans le champ image souhaité.", "media");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteMedia(Guid id, CancellationToken cancellationToken)
+    {
+        var item = await db.MediaAssets.FindAsync([id], cancellationToken);
+        if (item is null) return Success("Image introuvable ou déjà supprimée.", "media");
+
+        var usedByContent = await db.ContentBlocks.AnyAsync(x => x.ImagePath == item.RelativePath, cancellationToken);
+        var usedByCollection = await db.Collections.AnyAsync(x => x.CoverImagePath == item.RelativePath, cancellationToken);
+        var usedByPhoto = await db.Photographies.AnyAsync(x => x.ImagePath == item.RelativePath, cancellationToken);
+        var usedByProfile = await db.ArtistProfiles.AnyAsync(x => x.PortraitPath == item.RelativePath, cancellationToken);
+        if (usedByContent || usedByCollection || usedByPhoto || usedByProfile)
+            return Fail("Cette image est encore utilisée par le site. Remplacez d’abord ses références.", "media");
+
+        if (item.RelativePath.StartsWith("/uploads/", StringComparison.Ordinal))
+        {
+            var root = Path.GetFullPath(environment.WebRootPath ?? "wwwroot");
+            var path = Path.GetFullPath(Path.Combine(root, item.RelativePath.TrimStart('/').Replace('/', Path.DirectorySeparatorChar)));
+            if (path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) && System.IO.File.Exists(path))
+                System.IO.File.Delete(path);
+        }
+        db.MediaAssets.Remove(item);
+        await db.SaveChangesAsync(cancellationToken);
+        return Success("Image supprimée de la bibliothèque.", "media");
+    }
+
+    [HttpPost]
+    [Authorize(Roles = "Admin")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateUser(string email, string displayName, string password, string role,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(displayName) ||
+            string.IsNullOrWhiteSpace(password) || role is not ("Admin" or "Editor"))
+            return Fail("E-mail, nom, mot de passe et rôle sont obligatoires.", "users");
+
+        var user = new AdminUser { UserName = email.Trim(), Email = email.Trim(), DisplayName = displayName.Trim(), IsActive = true, EmailConfirmed = true };
+        var result = await userManager.CreateAsync(user, password);
+        if (!result.Succeeded)
+            return Fail(string.Join(" ", result.Errors.Select(x => x.Description)), "users");
+
+        var roleResult = await userManager.AddToRoleAsync(user, role);
+        if (!roleResult.Succeeded)
+        {
+            await userManager.DeleteAsync(user);
+            return Fail(string.Join(" ", roleResult.Errors.Select(x => x.Description)), "users");
+        }
+        return Success("Utilisateur créé.", "users");
+    }
+
+    [HttpPost]
+    [Authorize(Roles = "Admin")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetUserActive(string id, bool isActive, CancellationToken cancellationToken)
+    {
+        var user = await userManager.FindByIdAsync(id);
+        if (user is null) return Fail("Utilisateur introuvable.", "users");
+        if (!isActive && user.Id == userManager.GetUserId(User))
+            return Fail("Vous ne pouvez pas désactiver votre propre compte.", "users");
+
+        if (!isActive && await userManager.IsInRoleAsync(user, "Admin"))
+        {
+            var activeAdmins = await userManager.GetUsersInRoleAsync("Admin");
+            if (activeAdmins.Count(x => x.IsActive) <= 1)
+                return Fail("Le dernier administrateur actif ne peut pas être désactivé.", "users");
+        }
+
+        user.IsActive = isActive;
+        await userManager.UpdateAsync(user);
+        return Success("Compte utilisateur mis à jour.", "users");
+    }
+
+    private IActionResult Fail(string message, string section)
+    {
+        TempData["ErrorMessage"] = message;
+        return Redirect($"/Admin/Management/Index#{section}");
+    }
+
+    private IActionResult Success(string message, string section)
+    {
+        TempData["StatusMessage"] = message;
+        return Redirect($"/Admin/Management/Index#{section}");
+    }
+
+    private static bool IsSafeLocalPath(string? value) =>
+        string.IsNullOrWhiteSpace(value) ||
+        (value.StartsWith('/') && !value.StartsWith("//", StringComparison.Ordinal) && !value.Contains("..", StringComparison.Ordinal));
+
+    private static bool IsSafeNavigationUrl(string? value) =>
+        !string.IsNullOrWhiteSpace(value) &&
+        (value.StartsWith('/') && !value.StartsWith("//", StringComparison.Ordinal) ||
+         value.StartsWith("https://", StringComparison.OrdinalIgnoreCase));
+
+    private static string CleanKey(string? value) =>
+        Regex.Replace((value ?? string.Empty).Trim().ToLowerInvariant(), @"[^a-z0-9_-]+", "-").Trim('-');
+
+    private static string Slugify(string value)
+    {
+        var normalized = value.Normalize(NormalizationForm.FormD);
+        var builder = new StringBuilder();
+        foreach (var character in normalized)
+        {
+            if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(character) == System.Globalization.UnicodeCategory.NonSpacingMark)
+                continue;
+            if (char.IsLetterOrDigit(character)) builder.Append(char.ToLowerInvariant(character));
+            else if (builder.Length > 0 && builder[^1] != '-') builder.Append('-');
+        }
+        return builder.ToString().Trim('-');
+    }
+
+    private async Task<string> UniqueSlugAsync(string baseSlug, Guid currentId, CancellationToken cancellationToken)
+    {
+        var slug = string.IsNullOrWhiteSpace(baseSlug) ? Guid.NewGuid().ToString("N") : baseSlug;
+        var candidate = slug;
+        var suffix = 2;
+        while (await db.Collections.AnyAsync(x => x.Slug == candidate && x.Id != currentId, cancellationToken))
+            candidate = $"{slug}-{suffix++}";
+        return candidate;
+    }
+
+    private async Task<string> UniquePhotoSlugAsync(string baseSlug, Guid currentId, CancellationToken cancellationToken)
+    {
+        var slug = string.IsNullOrWhiteSpace(baseSlug) ? Guid.NewGuid().ToString("N") : baseSlug;
+        var candidate = slug;
+        var suffix = 2;
+        while (await db.Photographies.AnyAsync(x => x.Slug == candidate && x.Id != currentId, cancellationToken))
+            candidate = $"{slug}-{suffix++}";
+        return candidate;
+    }
+}

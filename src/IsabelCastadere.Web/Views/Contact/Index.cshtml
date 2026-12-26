@@ -1,3 +1,22 @@
-@{ ViewData["Title"] = "Contact"; }
-<section class="page-intro"><p class="eyebrow dark">PRENONS CONTACT</p><h1>Parlons de votre <em>projet.</em></h1><p>Pour une collaboration, une exposition ou simplement échanger autour de la photographie.</p></section>
-<section class="contact-panel"><p>Écrivez à Isabel</p><a href="mailto:contact@example.com">Adresse de contact à configurer ↗</a></section>
+@model IsabelCastadere.Web.Models.ContactPageViewModel
+@{
+    ViewData["Title"] = "Contact";
+}
+<section class="page-intro"><p class="eyebrow dark">PRENONS CONTACT</p><h1>@Model.Title("intro", "Parlons de votre projet.")</h1><p>@Model.Body("intro", "Pour une collaboration, une exposition ou simplement échanger autour de la photographie.")</p></section>
+<section class="contact-panel">
+    <p>Écrivez à @Model.Profile?.DisplayName</p>
+    @if (TempData["ContactSent"] is string sent) { <div class="contact-success">@sent</div> }
+    @if (!string.IsNullOrWhiteSpace(Model.Profile?.ContactEmail)) { <a class="contact-email" href="mailto:@Model.Profile.ContactEmail">@Model.Profile.ContactEmail</a> }
+    <form asp-action="Index" method="post" class="contact-form">
+        <div asp-validation-summary="ModelOnly" class="contact-validation"></div>
+        <label asp-for="Form.Name">Votre nom<input asp-for="Form.Name" autocomplete="name" /></label>
+        <span asp-validation-for="Form.Name"></span>
+        <label asp-for="Form.Email">Votre e-mail<input asp-for="Form.Email" autocomplete="email" /></label>
+        <span asp-validation-for="Form.Email"></span>
+        <label asp-for="Form.Subject">Sujet<input asp-for="Form.Subject" /></label>
+        <span asp-validation-for="Form.Subject"></span>
+        <label asp-for="Form.Message">Votre message<textarea asp-for="Form.Message" rows="6"></textarea></label>
+        <span asp-validation-for="Form.Message"></span>
+        <button class="button button-gold" type="submit">Envoyer le message ↗</button>
+    </form>
+</section>

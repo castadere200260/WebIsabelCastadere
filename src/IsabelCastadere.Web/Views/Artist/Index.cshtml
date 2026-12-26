@@ -1,3 +1,19 @@
-@{ ViewData["Title"] = "L’artiste"; }
-<section class="page-intro"><p class="eyebrow dark">RENCONTRE</p><h1>Une histoire de <em>regard.</em></h1></section>
-<section class="artist-preview"><div class="artist-photo"></div><div class="artist-copy"><p class="eyebrow dark">ISABEL CASTADERE</p><h2>Photographie<br><em>& sensibilité.</em></h2><p>À travers mon objectif, je cherche à révéler la poésie du réel : une lumière, une matière, une présence. Chaque photographie est une invitation à ralentir et à ressentir.</p></div></section>
+@model IsabelCastadere.Web.Models.SitePageViewModel
+@{
+    ViewData["Title"] = "L’artiste";
+    var displayName = Model.Profile?.DisplayName ?? "Isabel Castadere";
+    var portrait = Model.Profile?.PortraitPath ?? "/images/artist/isabel-portrait.webp";
+}
+<section class="page-intro"><p class="eyebrow dark">RENCONTRE</p><h1>@Model.Title("intro", "Une histoire de regard.")</h1><p>@Model.Body("intro", Model.Profile?.Tagline ?? "Photographie · Art · Émotion")</p></section>
+<section class="artist-preview artist-page">
+    <div class="artist-photo" style="background-image:url('@portrait')"></div>
+    <div class="artist-copy"><p class="eyebrow dark">@displayName</p><h2>@(Model.Profile?.Tagline ?? "Photographie & sensibilité.")</h2>
+        <p>@(Model.Profile?.Biography ?? "La biographie de l’artiste sera bientôt disponible.")</p>
+        @if (!string.IsNullOrWhiteSpace(Model.Profile?.Location)) { <p class="artist-location">@Model.Profile.Location</p> }
+        <div class="artist-social">
+            @if (!string.IsNullOrWhiteSpace(Model.Profile?.InstagramUrl)) { <a href="@Model.Profile.InstagramUrl" target="_blank" rel="noopener noreferrer">Instagram ↗</a> }
+            @if (!string.IsNullOrWhiteSpace(Model.Profile?.FacebookUrl)) { <a href="@Model.Profile.FacebookUrl" target="_blank" rel="noopener noreferrer">Facebook ↗</a> }
+            @if (!string.IsNullOrWhiteSpace(Model.Profile?.WebsiteUrl)) { <a href="@Model.Profile.WebsiteUrl" target="_blank" rel="noopener noreferrer">Site web ↗</a> }
+        </div>
+    </div>
+</section>

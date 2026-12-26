@@ -1,0 +1,33 @@
+@model AdminLoginViewModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Connexion — Administration Isabel Castadere</title>
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+</head>
+<body class="login-body">
+    <main class="login-card">
+        <a class="admin-brand" href="/">ISABEL <span>CASTADERE</span><small>ADMINISTRATION</small></a>
+        <h1>Connexion</h1>
+        <p>Accédez à l’espace de gestion du site.</p>
+        <form asp-area="Admin" asp-controller="Account" asp-action="Login" method="post">
+            <input type="hidden" asp-for="ReturnUrl" />
+            <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+            <label asp-for="Email">Adresse e-mail</label>
+            <input asp-for="Email" autocomplete="username" />
+            <span asp-validation-for="Email" class="field-error"></span>
+            <label asp-for="Password">Mot de passe</label>
+            <input asp-for="Password" autocomplete="current-password" />
+            <span asp-validation-for="Password" class="field-error"></span>
+            <label class="remember"><input asp-for="RememberMe" /> Rester connecté</label>
+            <button type="submit" class="button button-primary">Se connecter</button>
+        </form>
+        <a class="back-public" href="/">← Retour au site</a>
+    </main>
+</body>
+</html>

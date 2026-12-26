@@ -1,0 +1,13 @@
+@model IsabelCastadere.Web.Models.SitePageViewModel
+@{
+    var intro = Model.Blocks.GetValueOrDefault("intro") ?? Model.Blocks.Values.OrderBy(x => x.SortOrder).First();
+}
+<section class="page-intro"><p class="eyebrow dark">@intro.PageKey.ToUpperInvariant()</p><h1>@intro.Title</h1>@if (!string.IsNullOrWhiteSpace(intro.Body)) { <p>@intro.Body</p> }</section>
+@foreach (var block in Model.Blocks.Values.Where(x => x.Id != intro.Id).OrderBy(x => x.SortOrder))
+{
+    <section class="cms-content-section">
+        @if (!string.IsNullOrWhiteSpace(block.ImagePath)) { <img src="@block.ImagePath" alt="" loading="lazy" /> }
+        @if (!string.IsNullOrWhiteSpace(block.Title)) { <h2>@block.Title</h2> }
+        @if (!string.IsNullOrWhiteSpace(block.Body)) { <p>@block.Body</p> }
+    </section>
+}
