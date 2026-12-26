@@ -33,6 +33,10 @@ else
 {
     <a asp-area="Admin" asp-controller="Management" asp-action="Index">Administration</a>
 }
+else
+{
+    <a class="login-link" asp-area="Admin" asp-controller="Account" asp-action="Login">Connexion</a>
+}
 </nav></header>
 <main>@RenderBody()</main><footer class="site-footer"><strong>@siteTitle</strong><span>@siteTagline</span><span>© @DateTime.UtcNow.Year</span></footer>
 <script src="~/js/site.js" asp-append-version="true"></script></body></html>

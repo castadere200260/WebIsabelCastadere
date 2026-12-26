@@ -10,3 +10,11 @@
 .cms-content-section h2{font:400 clamp(30px,4vw,48px)/1.1 var(--serif);margin:0 0 18px}
 .cms-content-section p{font:italic 17px/1.8 var(--serif);color:#59544d;max-width:850px;white-space:pre-line}
 .cms-content-section img{display:block;max-width:min(100%,1000px);max-height:680px;object-fit:cover;margin:0 auto 30px}
+
+
+/* Navigation : meilleure lisibilité et accès à l'administration */
+.main-nav{gap:32px;font-size:15px;letter-spacing:.07em}
+.main-nav .login-link{color:var(--gold)}
+.main-nav .login-link:hover{color:#f5f0e9}
+@media(max-width:900px){.main-nav{gap:18px;font-size:13px}}
+@media(max-width:640px){.main-nav{font-size:15px;gap:22px}}
