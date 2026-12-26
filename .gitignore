@@ -16,3 +16,6 @@ TestResults/
 # Files uploaded through the CMS are runtime data, not source files
 **/wwwroot/uploads/*
 !**/wwwroot/uploads/.gitkeep
+
+# Local script containing the administrator password; never publish it
+/scripts/Reset-Admin-Password.Local.ps1
