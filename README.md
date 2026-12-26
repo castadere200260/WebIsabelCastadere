@@ -61,6 +61,24 @@ https://localhost:7123/Admin/Account/Login
 
 Utilise l'adresse et le mot de passe définis à l'étape 2. Le menu Administration est également proposé dans le site public lorsque l'utilisateur est connecté.
 
+### Mot de passe administrateur oublié
+
+À la racine du dépôt, lance :
+
+```powershell
+.scriptsReset-Admin-Password.ps1
+```
+
+Le script demande le nouveau mot de passe de façon masquée, confirme sa saisie, se connecte à la base PostgreSQL locale et réinitialise le compte correspondant à l'adresse e-mail affichée par défaut. Il crée ce compte administrateur s'il n'existe pas encore. Le serveur Web n'est pas laissé démarré par le script.
+
+Si l'adresse est différente, passe-la en paramètre :
+
+```powershell
+.scriptsReset-Admin-Password.ps1 -AdminEmail "votre-adresse@example.fr"
+```
+
+Démarre d'abord PostgreSQL avec `.scriptsStart-Postgres-Test.ps1` si nécessaire. **Ne pas utiliser l'option `-Reset`** : elle efface les données de la base locale.
+
 ## Fonctions du back-office
 
 L'espace `/Admin` permet de gérer :

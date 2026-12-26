@@ -35,8 +35,15 @@ public static class SiteInitializer
 
         var email = Environment.GetEnvironmentVariable("ADMIN_EMAIL") ?? configuration["Admin:Email"];
         var password = Environment.GetEnvironmentVariable("ADMIN_PASSWORD") ?? configuration["Admin:Password"];
+        var resetExistingAdmin = bool.TryParse(
+            Environment.GetEnvironmentVariable("ADMIN_RESET_PASSWORD") ?? configuration["Admin:ResetPassword"],
+            out var resetFlag) && resetFlag;
+
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
         {
+            if (resetExistingAdmin)
+                throw new InvalidOperationException("Réinitialisation impossible : ADMIN_EMAIL et ADMIN_PASSWORD doivent être définis.");
+            
             logger.LogWarning("Aucun compte administrateur initial n'a été créé. Définir ADMIN_EMAIL et ADMIN_PASSWORD avant le premier démarrage.");
             return;
         }
@@ -56,6 +63,24 @@ public static class SiteInitializer
             var createResult = await userManager.CreateAsync(admin, password);
             if (!createResult.Succeeded)
                 throw new InvalidOperationException($"Impossible de créer le compte administrateur: {string.Join(", ", createResult.Errors.Select(x => x.Description))}");
+
+            logger.LogInformation("Compte administrateur créé pour {AdminEmail}.", email);
+        }
+        else if (resetExistingAdmin)
+        {
+            var resetToken = await userManager.GeneratePasswordResetTokenAsync(admin);
+            var resetResult = await userManager.ResetPasswordAsync(admin, resetToken, password);
+            if (!resetResult.Succeeded)
+                throw new InvalidOperationException($"Impossible de réinitialiser le mot de passe: {string.Join(", ", resetResult.Errors.Select(x => x.Description))}");
+
+            admin.IsActive = true;
+            admin.LockoutEnd = null;
+            admin.AccessFailedCount = 0;
+            var updateResult = await userManager.UpdateAsync(admin);
+            if (!updateResult.Succeeded)
+                throw new InvalidOperationException($"Impossible de réactiver le compte administrateur: {string.Join(", ", updateResult.Errors.Select(x => x.Description))}");
+
+            logger.LogWarning("Mot de passe administrateur réinitialisé pour {AdminEmail}. Retirer immédiatement ADMIN_RESET_PASSWORD après cette opération.", email);
         }
 
         if (!await userManager.IsInRoleAsync(admin, "Admin"))

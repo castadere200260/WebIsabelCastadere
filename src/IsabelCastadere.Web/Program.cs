@@ -92,4 +92,13 @@ using (var scope = app.Services.CreateScope())
     await SiteInitializer.InitializeAsync(services, builder.Configuration, logger);
 }
 
+if (string.Equals(
+    Environment.GetEnvironmentVariable("ADMIN_RESET_ONLY"),
+    "true",
+    StringComparison.OrdinalIgnoreCase))
+{
+    app.Logger.LogInformation("Opération de réinitialisation terminée. L'application ne démarre pas en mode ADMIN_RESET_ONLY.");
+    return;
+}
+
 app.Run();
