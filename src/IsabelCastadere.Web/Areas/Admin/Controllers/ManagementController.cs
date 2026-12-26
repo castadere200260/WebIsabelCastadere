@@ -487,15 +487,43 @@ public sealed class ManagementController(
             return Success("Photographie introuvable ou déjà supprimée.", "collections");
 
         var collectionId = item.CollectionId;
-        var media = await db.MediaAssets.FirstOrDefaultAsync(x => x.RelativePath == item.ImagePath, cancellationToken);
-        if (media is not null)
-            db.MediaAssets.Remove(media);
+        var imagePath = item.ImagePath;
+        var media = await db.MediaAssets.FirstOrDefaultAsync(x => x.RelativePath == imagePath, cancellationToken);
 
-        DeleteUploadedFileIfSafe(item.ImagePath);
+        if (collectionId.HasValue)
+        {
+            var collection = await db.Collections.FirstOrDefaultAsync(x => x.Id == collectionId.Value, cancellationToken);
+            if (collection is not null && string.Equals(collection.CoverImagePath, imagePath, StringComparison.Ordinal))
+            {
+                collection.CoverImagePath = await db.Photographies
+                    .Where(x => x.CollectionId == collectionId.Value && x.Id != id)
+                    .OrderBy(x => x.SortOrder)
+                    .ThenByDescending(x => x.CreatedAt)
+                    .Select(x => x.ImagePath)
+                    .FirstOrDefaultAsync(cancellationToken);
+            }
+        }
+
         db.Photographies.Remove(item);
         await db.SaveChangesAsync(cancellationToken);
 
-        TempData["StatusMessage"] = "Photographie supprimée.";
+        var imageStillUsed =
+            await db.Photographies.AnyAsync(x => x.ImagePath == imagePath, cancellationToken) ||
+            await db.ContentBlocks.AnyAsync(x => x.ImagePath == imagePath, cancellationToken) ||
+            await db.Collections.AnyAsync(x => x.CoverImagePath == imagePath, cancellationToken) ||
+            await db.ArtistProfiles.AnyAsync(x => x.PortraitPath == imagePath, cancellationToken);
+
+        if (!imageStillUsed)
+        {
+            DeleteUploadedFileIfSafe(imagePath);
+            if (media is not null)
+            {
+                db.MediaAssets.Remove(media);
+                await db.SaveChangesAsync(cancellationToken);
+            }
+        }
+
+        TempData["StatusMessage"] = "Photographie supprimée. La couverture de la collection a été mise à jour si nécessaire.";
         return collectionId.HasValue
             ? RedirectToAction(nameof(CollectionDetail), new { id = collectionId.Value })
             : RedirectToAction(nameof(Collections));
