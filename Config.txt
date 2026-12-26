@@ -1,5 +1,3 @@
-
-
 --START
 .\scripts\Start-Postgres-Test.ps1
 ou
@@ -22,3 +20,6 @@ LOGIN
 
 $env:ADMIN_EMAIL = "isabel.castadere@orange.fr"
 $env:ADMIN_PASSWORD = "JMc20021960#"
+
+
+postgresql://isa_castaderedb:gQMQXkeYbD8uq7s8ju4kJtSbUgiPdjF6@db-isa-castaderedb:5432/isa_castaderedb
