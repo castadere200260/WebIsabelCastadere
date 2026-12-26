@@ -3,6 +3,7 @@
     ViewData["Title"] = "Contact";
     var introImage = Model.Image("intro", string.Empty);
     var artistName = Model.Profile?.DisplayName ?? "Isabel Castadere";
+    const string contactEmail = "isabel.castadere@orange.fr";
 }
 <section class="page-intro contact-intro">
     <p class="eyebrow dark">PRENONS CONTACT</p>
@@ -19,14 +20,26 @@
         <p class="contact-kicker">UN PREMIER ÉCHANGE</p>
         <h2>Écrivez à<br /><em>@artistName</em></h2>
         <p class="contact-description">Une question, un projet photographique, une exposition ou une collaboration ? Décrivez votre demande dans le formulaire. Isabel pourra vous répondre à l’adresse e-mail indiquée.</p>
-        @if (!string.IsNullOrWhiteSpace(Model.Profile?.ContactEmail))
-        {
-            <a class="contact-email" href="mailto:@Model.Profile.ContactEmail">
-                <span>Également par e-mail</span>
-                @Model.Profile.ContactEmail
-                <span aria-hidden="true">↗</span>
+        <a class="contact-email" href="mailto:@contactEmail">
+            <span>Également par e-mail</span>
+            @contactEmail
+            <span aria-hidden="true">↗</span>
+        </a>
+
+        <div class="contact-qr-card">
+            <div class="contact-qr-heading">
+                <span class="contact-kicker">RESTER EN CONTACT</span>
+                <strong>Enregistrer mes coordonnées</strong>
+                <p>Scannez ce QR code avec votre téléphone pour ajouter Isabel à vos contacts.</p>
+            </div>
+            <a class="contact-qr-image" href="/images/contact/isabel-castadere-qr.png" target="_blank" rel="noopener noreferrer" aria-label="Ouvrir le QR code des coordonnées d’Isabel Castadere">
+                <img src="/images/contact/isabel-castadere-qr.png" alt="QR code de la carte de contact d’Isabel Castadere avec son adresse e-mail" width="552" height="552" loading="lazy" />
             </a>
-        }
+            <span class="contact-qr-name">ISABEL CASTADERE</span>
+            <a class="contact-vcard-link" href="/downloads/isabel-castadere.vcf" download="Isabel-Castadere.vcf">
+                Télécharger la fiche contact <span aria-hidden="true">↓</span>
+            </a>
+        </div>
         @if (!string.IsNullOrWhiteSpace(Model.Profile?.Location))
         {
             <p class="contact-location">@Model.Profile.Location</p>
