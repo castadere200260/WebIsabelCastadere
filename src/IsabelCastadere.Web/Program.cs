@@ -2,30 +2,40 @@ using IsabelCastadere.Infrastructure;
 using IsabelCastadere.Infrastructure.Identity;
 using IsabelCastadere.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
+// An explicit appsettings/environment connection string takes precedence.
+// blitz.cloud injects DATABASE_URL when a managed database is linked to the app.
+var configuredConnection = builder.Configuration.GetConnectionString("DefaultConnection");
 var databaseUrl = Environment.GetEnvironmentVariable("DATABASE_URL");
-if (!string.IsNullOrWhiteSpace(databaseUrl))
+if (string.IsNullOrWhiteSpace(configuredConnection) && !string.IsNullOrWhiteSpace(databaseUrl))
 {
-    var uri = new Uri(databaseUrl);
-    var credentials = uri.UserInfo.Split(':', 2);
-    var db = new NpgsqlConnectionStringBuilder
-    {
-        Host = uri.Host,
-        Port = uri.IsDefaultPort ? 5432 : uri.Port,
-        Database = Uri.UnescapeDataString(uri.AbsolutePath.TrimStart('/')),
-        Username = Uri.UnescapeDataString(credentials[0]),
-        Password = credentials.Length > 1 ? Uri.UnescapeDataString(credentials[1]) : string.Empty,
-        SslMode = SslMode.Require
-    };
-    builder.Configuration["ConnectionStrings:DefaultConnection"] = db.ConnectionString;
+    builder.Configuration["ConnectionStrings:DefaultConnection"] = databaseUrl;
 }
 
 var port = Environment.GetEnvironmentVariable("PORT");
 if (int.TryParse(port, out var portNumber) && portNumber is > 0 and <= 65535)
     builder.WebHost.UseUrls($"http://0.0.0.0:{portNumber}");
+
+// blitz.cloud terminates HTTPS at its edge proxy and forwards the original scheme.
+// Only the scheme is processed; client IP forwarding is deliberately disabled.
+var isBlitzRuntime = !string.IsNullOrWhiteSpace(port);
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = isBlitzRuntime
+        ? ForwardedHeaders.XForwardedProto
+        : ForwardedHeaders.None;
+    options.ForwardLimit = 1;
+
+    if (isBlitzRuntime)
+    {
+        // blitz.cloud proxy addresses are dynamic; traffic reaches the app through platform ingress.
+        options.KnownNetworks.Clear();
+        options.KnownProxies.Clear();
+    }
+});
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddHealthChecks();
@@ -50,6 +60,9 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.Cookie.Name = "IsabelCastadere.Admin";
     options.Cookie.HttpOnly = true;
     options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.SecurePolicy = isBlitzRuntime
+        ? CookieSecurePolicy.Always
+        : CookieSecurePolicy.SameAsRequest;
     options.LoginPath = "/Admin/Account/Login";
     options.AccessDeniedPath = "/Admin/Account/AccessDenied";
     options.ExpireTimeSpan = TimeSpan.FromHours(8);
@@ -62,6 +75,8 @@ builder.Services.AddAuthorization(options =>
 });
 
 var app = builder.Build();
+
+app.UseForwardedHeaders();
 
 if (!app.Environment.IsDevelopment())
 {

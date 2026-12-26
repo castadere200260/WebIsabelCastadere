@@ -18,3 +18,5 @@ jobs:
         run: dotnet restore IsabelCastadere.sln
       - name: Build
         run: dotnet build IsabelCastadere.sln --configuration Release --no-restore
+      - name: Build Docker image for blitz.cloud (linux/amd64)
+        run: docker build --platform linux/amd64 --tag isabelcastadere-web:ci .

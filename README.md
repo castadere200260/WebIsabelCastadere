@@ -98,7 +98,7 @@ Les rôles sont les suivants :
 - **Administrateur** : accès à toutes les fonctions, y compris les comptes utilisateurs.
 - **Éditeur** : gestion des contenus, galeries, médias, profil, messages, navigation et paramètres ; pas de gestion des comptes.
 
-Les images téléversées depuis le back-office sont stockées dans `wwwroot/uploads` et sont accessibles publiquement par leur chemin `/uploads/...`. Les photos originales haute résolution et les archives privées doivent rester hors de `wwwroot`.
+Les images téléversées depuis le back-office sont stockées dans `wwwroot/uploads` et sont accessibles publiquement par leur chemin `/uploads/...`. Sur blitz.cloud, le volume correspondant est `/app/wwwroot/uploads`. Pour une application déjà créée, vérifier qu'il apparaît dans Settings → Files and backups ; s'il faut l'ajouter manuellement, le dossier est vide au départ et les fichiers existants ne sont pas recopiés. Sur l'offre gratuite, les volumes fichiers ne sont pas sauvegardés automatiquement ; PostgreSQL est sauvegardé chaque nuit. Les photos originales haute résolution et les archives privées doivent rester hors de `wwwroot`.
 
 ## Migrations EF Core
 
@@ -120,15 +120,50 @@ La connexion de conception est lue depuis `appsettings.Development.json` ou `Con
 
 Dans Docker Compose, l'application contacte PostgreSQL par le nom de service `db`. Le script PowerShell de test utilise un conteneur séparé et le port local 5433.
 
-## blitz.cloud
+## Publication GitHub vers blitz.cloud
 
-Connecter ce dépôt à blitz.cloud, choisir le Dockerfile racine, configurer le port HTTP 8080 et utiliser la base PostgreSQL provisionnée par Blitz.
+Le dépôt est prêt pour un déploiement Docker .NET 9 sur blitz.cloud. Le Dockerfile est à la racine du dépôt, expose HTTP 8080 et utilise l'image Linux standard x86-64 attendue par la plateforme.
+
+### 1. Connecter le dépôt GitHub
+
+1. Dans blitz.cloud, ouvrir **Put an app online** puis choisir **Git**.
+2. Connecter le compte GitHub (ne pas simplement coller l'URL publique si tu veux les déploiements automatiques).
+3. Autoriser l'accès au dépôt `castadere200260/WebIsabelCastadere`.
+4. Sélectionner la branche `main`, puis choisir le Dockerfile à la racine.
+5. Mettre l'application en ligne et vérifier dans Settings que **Deploy every push** est activé.
+
+Avec le compte GitHub connecté, les nouveaux commits poussés sur `main` déclenchent un nouveau déploiement. Sur l'offre gratuite, blitz.cloud peut construire l'image avec GitHub Actions ; cela nécessite l'autorisation de créer et lancer des workflows. Sinon, le build peut être exécuté par les serveurs de blitz.cloud.
+
+### 2. Définir les paramètres privés
+
+Dans l'onglet **Environment** de l'application, renseigner :
+- `ConnectionStrings__DefaultConnection` : URI PostgreSQL complète si tu souhaites imposer explicitement la base existante ;
+- `ADMIN_EMAIL` : adresse du compte administrateur initial ;
+- `ADMIN_PASSWORD` : mot de passe administrateur.
+
+Les variables sont stockées de manière chiffrée par blitz.cloud et appliquées au prochain redémarrage. Ne jamais commiter le mot de passe de la base ni celui de l'administrateur.
+
+Si la base PostgreSQL est reliée directement à l'application dans blitz.cloud, la plateforme injecte `DATABASE_URL`. Le code l'utilise automatiquement lorsque `ConnectionStrings__DefaultConnection` est absente. La valeur explicite `ConnectionStrings__DefaultConnection` est prioritaire lorsqu'elle est définie.
+
+### 3. Vérifier le port et le stockage des images
+
+- Port de l'application : `8080`. La plateforme fournit `PORT` et le programme l'écoute sur `0.0.0.0`.
+- HTTPS : géré automatiquement par blitz.cloud ; ASP.NET Core traite le schéma HTTPS transmis par le proxy.
+- Dossier des images téléversées : `/app/wwwroot/uploads`.
+
+Le Dockerfile déclare ce dossier avec `VOLUME`. Dans **Settings → Files and backups**, vérifier que `/app/wwwroot/uploads` figure dans les dossiers persistants. Pour une application déjà créée, l'ajouter manuellement s'il manque. Un dossier ajouté est vide au départ : les anciens fichiers du conteneur ne sont pas copiés automatiquement.
+
+Les bases PostgreSQL sont sauvegardées chaque nuit. Sur l'offre gratuite, les volumes de fichiers ne bénéficient pas de sauvegardes nocturnes : télécharger régulièrement une copie des photographies téléversées.
 
 L'application accepte les deux formats suivants :
 - une URI PostgreSQL (`postgresql://utilisateur:mot-de-passe@hôte:5432/base`) dans `ConnectionStrings:DefaultConnection` ;
 - une chaîne Npgsql classique (`Host=...;Port=5432;Database=...;Username=...;Password=...`).
 
-Pour la configuration de production, renseigner la clé `ConnectionStrings__DefaultConnection` dans les paramètres privés de l'application Blitz. ASP.NET Core la charge comme `ConnectionStrings:DefaultConnection`. Il est également possible de fournir `DATABASE_URL`, qui reste prioritaire.
+Pour la configuration de production, utiliser l'une des deux possibilités :
+- **Base Blitz reliée à l'application** : Blitz injecte automatiquement `DATABASE_URL`. L'application utilise cette valeur uniquement si `ConnectionStrings__DefaultConnection` n'est pas renseignée.
+- **Connexion explicite à une base existante** : renseigner `ConnectionStrings__DefaultConnection` dans l'onglet Environment de l'application. Cette valeur est prioritaire sur `DATABASE_URL`.
+
+Les deux formats sont acceptés : URI PostgreSQL (`postgresql://...`) et chaîne Npgsql (`Host=...;Database=...;Username=...;Password=...`). Le mode SSL est `Prefer` : la connexion fonctionne sur le réseau privé Blitz sans TLS et négocie TLS si le chiffrement est activé pour la base.
 
 Exemple de structure (remplacer les valeurs par celles fournies par Blitz, sans publier le mot de passe) :
 
@@ -138,13 +173,13 @@ ConnectionStrings__DefaultConnection=postgresql://<utilisateur>:<mot-de-passe>@<
 
 Ne pas placer le mot de passe de production dans `appsettings.json`, dans un commit Git ou dans une image Docker publiée. Le dépôt étant public, toute chaîne de connexion contenant un vrai mot de passe serait visible par tous. Le fichier local `appsettings.Production.json` est ignoré par Git.
 
-Définir également `ADMIN_EMAIL` et `ADMIN_PASSWORD` dans les paramètres privés Blitz. Ces deux variables sont des secrets de déploiement. Configurer le health check sur `/health`. Le code adapte le port à la variable `PORT` lorsqu'elle est fournie.
+Définir également `ADMIN_EMAIL` et `ADMIN_PASSWORD` dans les paramètres privés Blitz. Ces deux variables sont des secrets de déploiement. Le Dockerfile expose le port 8080, lit la variable `PORT` et déclare `/app/wwwroot/uploads` comme volume persistant pour les images téléversées depuis le back-office.
 
 ## Avant mise en production
 - Remplacer les images de démonstration par les photographies dont Isabel détient les droits.
 - Confirmer la biographie, l'adresse e-mail et les réseaux sociaux.
 - Vérifier le compte administrateur initial et créer un second compte administrateur de secours.
-- Configurer les sauvegardes PostgreSQL, le stockage média persistant, le domaine et HTTPS.
+- Vérifier le volume média `/app/wwwroot/uploads`, sauvegarder séparément les fichiers téléversés sur l'offre gratuite, et configurer le domaine. HTTPS est fourni automatiquement par blitz.cloud.
 - Prévoir un stockage objet/CDN si la bibliothèque photo devient volumineuse.
 
 .NET 9 est conservé pour rester compatible avec Visual Studio 2022 17.14.42. Prévoir une montée de version lorsque l'environnement de développement le permettra.

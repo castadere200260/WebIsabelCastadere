@@ -58,7 +58,8 @@ public static class DependencyInjection
             Database = databaseName,
             Username = Uri.UnescapeDataString(credentials[0]),
             Password = Uri.UnescapeDataString(credentials[1]),
-            SslMode = SslMode.Require
+            // Internal Blitz traffic can be unencrypted; negotiate TLS if the database enables it.
+            SslMode = SslMode.Prefer
         };
 
         return builder.ConnectionString;

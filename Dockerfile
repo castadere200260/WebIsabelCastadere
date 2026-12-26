@@ -9,4 +9,6 @@ WORKDIR /app
 ENV ASPNETCORE_URLS=http://+:8080
 EXPOSE 8080
 COPY --from=build /app/publish .
+# Keep media uploaded by the CMS across container restarts and deployments.
+VOLUME ["/app/wwwroot/uploads"]
 ENTRYPOINT ["dotnet", "IsabelCastadere.Web.dll"]
