@@ -13,73 +13,73 @@ Portfolio ASP.NET Core MVC .NET 9 pour Isabel Castadere. Direction artistique hy
 - `src/IsabelCastadere.Application` : contrats applicatifs
 - `src/IsabelCastadere.Domain` : entités métier
 - `src/IsabelCastadere.Infrastructure` : persistance PostgreSQL
+- `scripts` : scripts PowerShell pour PostgreSQL local de test
 
 ## Démarrage local avec Visual Studio 2022
 
-Prérequis : Visual Studio 2022 17.14.42 avec la charge de travail ASP.NET et le SDK .NET 9, et Docker Desktop (ou une instance PostgreSQL locale).
+Prérequis : Visual Studio 2022 17.14.42 avec la charge de travail ASP.NET, le SDK .NET 9 et Docker Desktop.
 
-### 1. Démarrer PostgreSQL avec Docker
+### 1. Créer et démarrer PostgreSQL de test
 
 À la racine du dépôt, dans PowerShell :
 
 ```powershell
-Copy-Item .env.example .env
+.\scripts\Start-Postgres-Test.ps1
 ```
 
-Ouvre ensuite `.env` et remplace la valeur de `POSTGRES_PASSWORD` par un mot de passe robuste.
+Le script :
+- crée un conteneur Docker PostgreSQL 17 nommé `isabelcastadere-postgres-test` ;
+- crée la base `isabelcastadere_test` et l'utilisateur `isabel` ;
+- publie le port `5433` uniquement sur `127.0.0.1` ;
+- génère un mot de passe aléatoire local ;
+- attend que PostgreSQL soit `healthy` ;
+- génère `src/IsabelCastadere.Web/appsettings.Development.json` avec la chaîne de connexion locale.
 
-Démarre la base :
+Aucune configuration Visual Studio User Secrets n'est utilisée. Le fichier `appsettings.Development.json` est ignoré par Git et ne doit jamais être ajouté au dépôt.
+
+Pour recréer entièrement la base (conteneur et données) :
 
 ```powershell
-docker compose up -d db
+.\scripts\Start-Postgres-Test.ps1 -Reset
 ```
 
-Le port local `5432` est publié pour permettre à l'application lancée depuis Visual Studio de joindre le conteneur PostgreSQL.
+Pour arrêter le conteneur tout en conservant les données :
 
-### 2. Configurer la chaîne de connexion dans User Secrets
-
-Dans Visual Studio :
-1. Clic droit sur le projet `IsabelCastadere.Web`.
-2. Sélectionner **Manage User Secrets**.
-3. Ajouter le JSON ci-dessous en remplaçant le mot de passe par celui de `.env` :
-
-```json
-{
-  "ConnectionStrings": {
-    "DefaultConnection": "Host=localhost;Port=5432;Database=isabelcastadere;Username=isabel;Password=VOTRE_MOT_DE_PASSE"
-  }
-}
+```powershell
+.\scripts\Stop-Postgres-Test.ps1
 ```
 
-Le projet possède un `UserSecretsId` dédié. Les User Secrets restent en dehors du dépôt Git et ne sont pas utilisés en production.
+Pour redémarrer, relance simplement `Start-Postgres-Test.ps1`.
 
-### 3. Lancer l'application
+### 2. Lancer l'application
 
-Ouvre `IsabelCastadere.sln`, définis `IsabelCastadere.Web` comme projet de démarrage, puis lance avec F5.
+Ouvre `IsabelCastadere.sln`, définis `IsabelCastadere.Web` comme projet de démarrage et sélectionne le profil `IsabelCastadere.Web` (Development), puis lance avec F5.
 
-Vérifie le endpoint : `https://localhost:<port>/health`.
+ASP.NET Core charge automatiquement `appsettings.Development.json` lorsque `ASPNETCORE_ENVIRONMENT=Development`, comme défini dans `Properties/launchSettings.json`.
 
-> Si PostgreSQL est déjà installé localement, tu peux utiliser son hôte, son port, son utilisateur et son mot de passe à la place des valeurs Docker ci-dessus.
+Vérifie le endpoint `/health` à l'adresse indiquée par Visual Studio.
 
 ## Migrations EF Core
 
-Les migrations sont une étape de livraison explicite ; elles ne sont pas exécutées automatiquement au démarrage.
+Les migrations sont une étape explicite ; elles ne sont pas exécutées automatiquement au démarrage.
+
+Après avoir lancé PostgreSQL et créé `appsettings.Development.json`, ouvre un terminal PowerShell à la racine :
 
 ```powershell
+$env:ASPNETCORE_ENVIRONMENT = "Development"
 dotnet tool install --global dotnet-ef --version 9.0.23
 dotnet ef migrations add InitialCreate --project src/IsabelCastadere.Infrastructure --startup-project src/IsabelCastadere.Web --output-dir Persistence/Migrations
 dotnet ef database update --project src/IsabelCastadere.Infrastructure --startup-project src/IsabelCastadere.Web
 ```
 
-## Docker
+## Docker Compose
 
-Créer `.env` depuis `.env.example`, définir un mot de passe robuste puis exécuter :
+Pour exécuter l'application et PostgreSQL ensemble :
+1. Copier `.env.example` vers `.env`.
+2. Définir `POSTGRES_PASSWORD` dans `.env`.
+3. Exécuter `docker compose up --build -d`.
 
-```powershell
-docker compose up --build -d
-```
-
-L'application écoute sur le port 8080 et expose `/health`. Le port PostgreSQL 5432 est aussi publié pour le développement local.
+Dans Docker Compose, l'application contacte PostgreSQL par le nom de service `db`. Le script PowerShell de test utilise un conteneur séparé et le port local 5433.
 
 ## blitz.cloud
 
@@ -96,4 +96,4 @@ Connecter ce dépôt à blitz.cloud, choisir le Dockerfile racine, configurer le
 - Ajouter authentification et autorisations avant de développer/publier le back-office.
 - Configurer les sauvegardes PostgreSQL, domaine et HTTPS.
 
-Ne jamais commiter de secrets, mots de passe ou chaînes de connexion de production.
+Ne jamais commiter de mots de passe, fichiers de configuration locaux ou chaînes de connexion de production.

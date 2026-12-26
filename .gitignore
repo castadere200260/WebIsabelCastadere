@@ -9,3 +9,6 @@ TestResults/
 *.user
 *.suo
 .DS_Store
+
+# Local-only ASP.NET Core development configuration
+**/appsettings.Development.json
