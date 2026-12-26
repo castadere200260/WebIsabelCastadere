@@ -1,8 +1,24 @@
 
 
+--START
 .\scripts\Start-Postgres-Test.ps1
 ou
 .\scripts\Start-Postgres-Test.ps1 -Reset
 
 
+--STOP
 .\scripts\Stop-Postgres-Test.ps1
+
+
+
+.\scripts\Start-Postgres-Test.ps1
+
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+
+.\scripts\Reset-Admin-Password.Local.ps1
+
+
+LOGIN
+
+$env:ADMIN_EMAIL = "isabel.castadere@orange.fr"
+$env:ADMIN_PASSWORD = "JMc20021960#"
