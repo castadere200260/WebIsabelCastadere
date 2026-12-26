@@ -122,12 +122,23 @@ Dans Docker Compose, l'application contacte PostgreSQL par le nom de service `db
 
 ## blitz.cloud
 
-Connecter ce dépôt à blitz.cloud, choisir le Dockerfile racine, configurer le port HTTP 8080, provisionner PostgreSQL et définir les variables d'environnement :
-- `DATABASE_URL` ou `ConnectionStrings__DefaultConnection`
-- `ADMIN_EMAIL`
-- `ADMIN_PASSWORD`
+Connecter ce dépôt à blitz.cloud, choisir le Dockerfile racine, configurer le port HTTP 8080 et utiliser la base PostgreSQL provisionnée par Blitz.
 
-Les deux variables d'administration sont des secrets de déploiement. Configurer le health check sur `/health`. Le code adapte le port à la variable `PORT` lorsqu'elle est fournie.
+L'application accepte les deux formats suivants :
+- une URI PostgreSQL (`postgresql://utilisateur:mot-de-passe@hôte:5432/base`) dans `ConnectionStrings:DefaultConnection` ;
+- une chaîne Npgsql classique (`Host=...;Port=5432;Database=...;Username=...;Password=...`).
+
+Pour la configuration de production, renseigner la clé `ConnectionStrings__DefaultConnection` dans les paramètres privés de l'application Blitz. ASP.NET Core la charge comme `ConnectionStrings:DefaultConnection`. Il est également possible de fournir `DATABASE_URL`, qui reste prioritaire.
+
+Exemple de structure (remplacer les valeurs par celles fournies par Blitz, sans publier le mot de passe) :
+
+```text
+ConnectionStrings__DefaultConnection=postgresql://<utilisateur>:<mot-de-passe>@<hôte>:5432/<base>
+```
+
+Ne pas placer le mot de passe de production dans `appsettings.json`, dans un commit Git ou dans une image Docker publiée. Le dépôt étant public, toute chaîne de connexion contenant un vrai mot de passe serait visible par tous. Le fichier local `appsettings.Production.json` est ignoré par Git.
+
+Définir également `ADMIN_EMAIL` et `ADMIN_PASSWORD` dans les paramètres privés Blitz. Ces deux variables sont des secrets de déploiement. Configurer le health check sur `/health`. Le code adapte le port à la variable `PORT` lorsqu'elle est fournie.
 
 ## Avant mise en production
 - Remplacer les images de démonstration par les photographies dont Isabel détient les droits.

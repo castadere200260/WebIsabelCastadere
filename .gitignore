@@ -19,3 +19,6 @@ TestResults/
 
 # Local script containing the administrator password; never publish it
 /scripts/Reset-Admin-Password.Local.ps1
+
+# Production connection settings must never be committed
+**/appsettings.Production.json
