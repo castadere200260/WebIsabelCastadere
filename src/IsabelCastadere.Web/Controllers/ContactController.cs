@@ -12,7 +12,6 @@ public sealed class ContactController(PortfolioDbContext db) : Controller
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
         var model = await BuildPageAsync(new ContactFormViewModel(), cancellationToken);
-        model.Form = new ContactFormViewModel();
         return View(model);
     }
 
