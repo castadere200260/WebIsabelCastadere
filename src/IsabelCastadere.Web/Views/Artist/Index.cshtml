@@ -2,7 +2,7 @@
 @{
     ViewData["Title"] = "L’artiste";
     var displayName = Model.Profile?.DisplayName ?? "Isabel Castadere";
-    var portrait = Model.Profile?.PortraitPath ?? "/images/artist/isabel-portrait.webp";
+    var portrait = Model.Image("intro", Model.Profile?.PortraitPath ?? "/images/artist/isabel-portrait.webp");
 }
 <section class="page-intro"><p class="eyebrow dark">RENCONTRE</p><h1>@Model.Title("intro", "Une histoire de regard.")</h1><p>@Model.Body("intro", Model.Profile?.Tagline ?? "Photographie · Art · Émotion")</p></section>
 <section class="artist-preview artist-page">

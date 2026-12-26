@@ -2,8 +2,11 @@
 @{
     ViewData["Title"] = "Galeries";
     var selectedCollectionId = ViewBag.SelectedCollectionId as Guid?;
+    var introImage = Model.Image("intro", string.Empty);
 }
-<section class="page-intro"><p class="eyebrow dark">PORTFOLIO / SÉLECTION</p><h1>@Model.Title("intro", "Les galeries.")</h1><p>@Model.Body("intro", "Des fragments de lumière, des instants suspendus.")</p></section>
+<section class="page-intro"><p class="eyebrow dark">PORTFOLIO / SÉLECTION</p><h1>@Model.Title("intro", "Les galeries.")</h1><p>@Model.Body("intro", "Des fragments de lumière, des instants suspendus.")</p>
+@if (!string.IsNullOrWhiteSpace(introImage)) { <img class="page-intro-image" src="@introImage" alt="Photographie d’introduction des galeries" /> }
+</section>
 <section class="gallery-section gallery-page">
     <div class="collection-grid">
     @foreach (var collection in Model.Collections)

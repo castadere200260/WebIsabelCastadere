@@ -1,0 +1,90 @@
+@model SitePageEditorViewModel
+@{
+    ViewData["Title"] = Model.Page.Name;
+}
+<section class="admin-page-section site-page-editor">
+    <div class="page-editor-breadcrumb">
+        <a asp-action="Pages">← Toutes les pages</a><span>/</span><span>@Model.Page.Name</span>
+    </div>
+    <div class="page-heading-row">
+        <div><span class="admin-kicker">MODIFIER UNE PAGE EXISTANTE</span><h1>@Model.Page.Name</h1><p>@Model.Page.Description</p></div>
+        <a class="button button-quiet" href="@Model.Page.Route" target="_blank" rel="noopener noreferrer">Voir la page publique ↗</a>
+    </div>
+    <div class="page-editor-help">
+        <strong>Comment modifier cette page ?</strong>
+        <span>Modifiez les titres et les textes directement dans les champs. Pour changer une image, choisissez-la dans la médiathèque. Les modifications sont publiées sur le site après enregistrement si la section est cochée « Publiée ».</span>
+        @if (Model.MediaAssets.Count == 0) { <a asp-action="Media">La médiathèque est vide : importer d’abord les images ici →</a> }
+    </div>
+    @if (Model.Blocks.Count == 0)
+    {
+        <div class="empty-state"><span class="empty-state-icon">T</span><h2>Aucun contenu configuré pour cette page</h2><p>Cette page ne possède pas encore de sections administrables. Seules les pages prévues par le site sont gérées ici.</p></div>
+    }
+    else
+    {
+        <div class="page-section-editor-list">
+        @foreach (var block in Model.Blocks)
+        {
+            var section = Model.Page.Sections.FirstOrDefault(x => x.Key == block.SectionKey);
+            var currentMedia = Model.MediaAssets.FirstOrDefault(x => x.RelativePath == block.ImagePath);
+            <article class="page-section-editor-card">
+                <div class="page-section-heading"><div><span class="admin-kicker">SECTION DE LA PAGE</span><h2>@(section?.Label ?? block.SectionKey)</h2></div><span class="status-chip @(block.IsPublished ? "published" : "draft")">@(block.IsPublished ? "Publiée" : "Brouillon")</span></div>
+                <form asp-action="SavePageBlock" method="post" class="page-block-form">
+                    <input type="hidden" name="id" value="@block.Id" /><input type="hidden" name="pageKey" value="@Model.Page.Key" />
+                    <label class="page-field"><span>Titre affiché</span><input name="title" value="@block.Title" maxlength="240" required /></label>
+                    <label class="page-field"><span>Texte affiché</span><textarea name="body" rows="4" maxlength="20000">@block.Body</textarea></label>
+                    @if (section?.SupportsImage == true)
+                    {
+                        <div class="page-image-field">
+                            <div class="page-image-copy"><strong>Image de cette section</strong><span>Sélectionnez une image déjà importée dans la médiathèque.</span></div>
+                            <div class="page-image-preview">
+                                @if (!string.IsNullOrWhiteSpace(block.ImagePath)) { <img src="@block.ImagePath" alt="Image actuellement utilisée" /><small>Image actuellement utilisée</small> }
+                                else { <div class="page-image-empty">Aucune image associée</div> }
+                            </div>
+                            <label class="page-field"><span>Choisir dans la médiathèque</span>
+                                <select name="mediaAssetId" class="page-media-select">
+                                    <option value="">Conserver l’image actuelle</option>
+                                    @foreach (var media in Model.MediaAssets) { <option value="@media.Id" data-image-url="@media.RelativePath" selected="@(currentMedia?.Id == media.Id)">@media.FileName</option> }
+                                </select>
+                            </label>
+                            @if (Model.MediaAssets.Count == 0) { <a class="page-media-link" asp-action="Media">Importer une image dans la médiathèque →</a> }
+                            <label class="page-remove-image"><input type="checkbox" name="removeImage" value="true" /> Retirer l’image de cette section</label>
+                        </div>
+                    }
+                    <div class="page-block-footer">
+                        <label class="page-order-field"><span>Ordre d’affichage</span><input name="sortOrder" type="number" value="@block.SortOrder" /></label>
+                        <label class="page-publish-field"><input type="checkbox" name="isPublished" value="true" checked="@block.IsPublished" /> Publier cette section</label>
+                        <button class="button button-primary" type="submit">Enregistrer cette section</button>
+                    </div>
+                </form>
+            </article>
+        }
+        </div>
+    }
+</section>
+@section Scripts {
+<script>
+document.querySelectorAll(".page-media-select").forEach(select => {
+    select.addEventListener("change", () => {
+        const card = select.closest(".page-image-field");
+        const selectedOption = select.options[select.selectedIndex];
+        const imagePath = selectedOption?.dataset?.imageUrl;
+        const preview = card.querySelector(".page-image-preview");
+        const removeCheckbox = card.querySelector('input[name="removeImage"]');
+        if (removeCheckbox) removeCheckbox.checked = false;
+        if (imagePath) {
+            preview.innerHTML = '<img alt="Aperçu de l’image sélectionnée" /><small>Nouvelle image sélectionnée</small>';
+            preview.querySelector("img").src = imagePath;
+        }
+    });
+});
+document.querySelectorAll('input[name="removeImage"]').forEach(checkbox => {
+    checkbox.addEventListener("change", () => {
+        if (!checkbox.checked) return;
+        const field = checkbox.closest(".page-image-field");
+        const select = field.querySelector(".page-media-select");
+        if (select) select.value = "";
+        field.querySelector(".page-image-preview").innerHTML = '<div class="page-image-empty">Aucune image après enregistrement</div>';
+    });
+});
+</script>
+}

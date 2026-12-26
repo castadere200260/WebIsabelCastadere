@@ -82,10 +82,11 @@ Démarre d'abord PostgreSQL avec `.scriptsStart-Postgres-Test.ps1` si nécessair
 ## Fonctions du back-office
 
 L'espace `/Admin` permet de gérer :
-- **Textes & pages** : blocs de contenu identifiés par une page et une section ; création, modification, publication et suppression.
+- **Pages du site** : édition des quatre pages existantes (Accueil, Galeries, L’artiste et Contact). Chaque page regroupe ses sections de texte et ses emplacements d’image. Il n’est pas possible de créer une page depuis l’administration.
+- **Images des pages** : sélection d’une image déjà importée dans la médiathèque ; aucun chemin de fichier à saisir dans l’éditeur de pages.
 - **Collections** : catégories du portfolio, descriptions, couvertures, ordre et publication.
-- **Photographies** : ajout, classement, texte alternatif, description, rattachement à une collection et publication.
-- **Bibliothèque d’images** : téléversement JPG, PNG et WebP (15 Mo maximum), copie du chemin et suppression.
+- **Photographies** : ajout multiple et gestion des photos directement dans leur collection.
+- **Médiathèque** : téléversement JPG, PNG et WebP (15 Mo maximum), aperçu, réutilisation et suppression des images non utilisées.
 - **Profil artiste** : nom, signature, biographie, portrait, contact et réseaux sociaux.
 - **Messages de contact** : consultation, marquage lu/non lu et suppression.
 - **Menus du site** : libellés, URL, visibilité, ordre et ouverture dans un nouvel onglet.

@@ -1,0 +1,23 @@
+@model SitePagesIndexViewModel
+@{
+    ViewData["Title"] = "Pages du site";
+}
+<section class="admin-page-section">
+    <div class="page-heading-row">
+        <div><span class="admin-kicker">CONTENU DU SITE</span><h1>Pages du site</h1><p>Choisissez une page existante pour modifier ses textes et ses images. La structure du site est fixe : aucune page technique à créer.</p></div>
+    </div>
+    <div class="site-page-list">
+        @foreach (var page in Model.Pages)
+        {
+            <article class="site-page-card">
+                <div class="site-page-icon">@(page.Key switch { "home" => "⌂", "gallery" => "▦", "artist" => "I", _ => "✉" })</div>
+                <div class="site-page-info">
+                    <div class="site-page-title-row"><h2>@page.Name</h2><span class="site-page-route">@page.Route</span></div>
+                    <p>@page.Description</p>
+                    <div class="site-page-meta"><span>@page.SectionCount section(s) configurée(s)</span><span>@page.PublishedSectionCount publiée(s)</span></div>
+                </div>
+                <a class="button button-primary" asp-action="EditPage" asp-route-pageKey="@page.Key">Modifier la page <span aria-hidden="true">→</span></a>
+            </article>
+        }
+    </div>
+</section>

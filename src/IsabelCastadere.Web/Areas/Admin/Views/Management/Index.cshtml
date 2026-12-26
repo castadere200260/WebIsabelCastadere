@@ -5,47 +5,60 @@
 <section class="admin-dashboard">
     <div class="dashboard-welcome">
         <div>
-            <span class="admin-kicker">ESPACE PRIVÉ · ISABEL CASTADERE</span>
-            <h1>Bonjour, @User.Identity?.Name</h1>
-            <p>Que souhaitez-vous gérer aujourd’hui ? Choisissez une rubrique dans le menu.</p>
+            <span class="admin-kicker">ADMINISTRATION · ISABEL CASTADERE</span>
+            <h1>Bienvenue, @User.Identity?.Name</h1>
+            <p>Que souhaitez-vous mettre à jour aujourd’hui ?</p>
         </div>
-        <a class="button button-primary" href="/">Voir le site public ↗</a>
+        <a class="button button-quiet" href="/">Voir le site public ↗</a>
     </div>
 
-    <div class="stat-grid">
-        <a class="stat-card stat-link" asp-action="Collections"><span>Collections</span><strong>@Model.CollectionsCount</strong><small>Gérer les galeries →</small></a>
-        <a class="stat-card stat-link" asp-action="Collections"><span>Photographies publiées</span><strong>@Model.PublishedPhotographiesCount</strong><small>Gérer les collections et leurs photos →</small></a>
-        <a class="stat-card stat-link" asp-action="Messages"><span>Messages non lus</span><strong>@Model.UnreadMessagesCount</strong><small>Lire les messages →</small></a>
-        <a class="stat-card stat-link" asp-action="Content"><span>Blocs de contenu</span><strong>@Model.ContentBlocksCount</strong><small>Modifier les textes →</small></a>
+    <div class="dashboard-stats">
+        <div><strong>@Model.CollectionsCount</strong><span>Collections</span></div>
+        <div><strong>@Model.PublishedPhotographiesCount</strong><span>Photographies publiées</span></div>
+        <a asp-action="Messages"><strong>@Model.UnreadMessagesCount</strong><span>Messages non lus</span></a>
     </div>
 
-    <div class="dashboard-groups">
-        <section class="dashboard-group">
-            <span class="admin-kicker">CONTENUS DU SITE</span>
-            <div class="dashboard-link-grid">
-                <a class="dashboard-link-card" asp-action="Content"><span class="dashboard-link-icon">T</span><span><strong>Textes & pages</strong><small>Modifier les titres, textes et contenus.</small></span><b>→</b></a>
-                <a class="dashboard-link-card" asp-action="Navigation"><span class="dashboard-link-icon">☰</span><span><strong>Menus du site</strong><small>Organiser les liens visibles sur le site.</small></span><b>→</b></a>
-                <a class="dashboard-link-card" asp-action="Settings"><span class="dashboard-link-icon">⚙</span><span><strong>Paramètres</strong><small>Nom du site et référencement.</small></span><b>→</b></a>
-            </div>
-        </section>
-        <section class="dashboard-group">
-            <span class="admin-kicker">PHOTOGRAPHIES</span>
-            <div class="dashboard-link-grid">
-                <a class="dashboard-link-card" asp-action="Collections"><span class="dashboard-link-icon">▦</span><span><strong>Collections</strong><small>Créer et organiser les galeries.</small></span><b>→</b></a>
-                <a class="dashboard-link-card" asp-action="Collections"><span class="dashboard-link-icon">▧</span><span><strong>Photographies par collection</strong><small>Ouvrir une collection pour ajouter et organiser ses photos.</small></span><b>→</b></a>
-                <a class="dashboard-link-card" asp-action="Media"><span class="dashboard-link-icon">▣</span><span><strong>Bibliothèque d’images</strong><small>Téléverser et retrouver les fichiers.</small></span><b>→</b></a>
-            </div>
-        </section>
-        <section class="dashboard-group">
-            <span class="admin-kicker">ARTISTE & CONTACT</span>
-            <div class="dashboard-link-grid">
-                <a class="dashboard-link-card" asp-action="Profile"><span class="dashboard-link-icon">I</span><span><strong>Profil artiste</strong><small>Biographie et coordonnées.</small></span><b>→</b></a>
-                <a class="dashboard-link-card" asp-action="Messages"><span class="dashboard-link-icon">✉</span><span><strong>Messages de contact</strong><small>Consulter les demandes reçues.</small></span><b>→</b></a>
-                @if (User.IsInRole("Admin"))
-                {
-                    <a class="dashboard-link-card" asp-action="Users"><span class="dashboard-link-icon">U</span><span><strong>Utilisateurs & rôles</strong><small>Gérer les accès administrateurs et éditeurs.</small></span><b>→</b></a>
-                }
-            </div>
-        </section>
+    <div class="dashboard-workspaces">
+        <a class="workspace-card workspace-pages" asp-action="Pages">
+            <span class="workspace-icon">T</span>
+            <span class="workspace-content">
+                <small>CONTENU DU SITE</small>
+                <strong>Pages du site</strong>
+                <span>Modifier les textes et choisir les images de l’Accueil, des Galeries, de la page Artiste et du Contact.</span>
+                <b>Gérer les pages <span aria-hidden="true">→</span></b>
+            </span>
+        </a>
+        <a class="workspace-card workspace-portfolio" asp-action="Collections">
+            <span class="workspace-icon">▦</span>
+            <span class="workspace-content">
+                <small>PORTFOLIO PHOTOGRAPHIQUE</small>
+                <strong>Collections & photographies</strong>
+                <span>Créer des collections, ajouter plusieurs photos et organiser chaque galerie.</span>
+                <b>Gérer le portfolio <span aria-hidden="true">→</span></b>
+            </span>
+        </a>
+        <a class="workspace-card workspace-media" asp-action="Media">
+            <span class="workspace-icon">▣</span>
+            <span class="workspace-content">
+                <small>FICHIERS DU SITE</small>
+                <strong>Médiathèque</strong>
+                <span>Importer, retrouver et réutiliser les images dans les pages et le profil.</span>
+                <b>Ouvrir la médiathèque <span aria-hidden="true">→</span></b>
+            </span>
+        </a>
     </div>
+
+    <section class="dashboard-secondary">
+        <span class="admin-kicker">AUTRES GESTIONS</span>
+        <div class="dashboard-secondary-links">
+            <a asp-action="Profile"><span>Profil artiste</span><small>Biographie et coordonnées →</small></a>
+            <a asp-action="Messages"><span>Messages de contact</span><small>Demandes reçues →</small></a>
+            <a asp-action="Navigation"><span>Menus du site</span><small>Liens de navigation →</small></a>
+            <a asp-action="Settings"><span>Paramètres</span><small>Nom et référencement →</small></a>
+            @if (User.IsInRole("Admin"))
+            {
+                <a asp-action="Users"><span>Utilisateurs & rôles</span><small>Comptes et accès →</small></a>
+            }
+        </div>
+    </section>
 </section>

@@ -37,11 +37,57 @@ public sealed class ManagementController(
     }
 
     [HttpGet]
-    public async Task<IActionResult> Content(CancellationToken cancellationToken)
+    public IActionResult Content() => RedirectToAction(nameof(Pages));
+
+    [HttpGet]
+    public async Task<IActionResult> Pages(CancellationToken cancellationToken)
     {
-        ViewData["Title"] = "Textes & pages";
-        ViewData["AdminPage"] = "Content";
-        return View(await LoadPageModelAsync("content", cancellationToken));
+        ViewData["Title"] = "Pages du site";
+        ViewData["AdminPage"] = "Pages";
+
+        var blocks = await db.ContentBlocks.AsNoTracking().ToListAsync(cancellationToken);
+        var pages = SitePageDefinitions.All.Select(page =>
+        {
+            var pageBlocks = blocks.Where(x => x.PageKey == page.Key).ToList();
+            return new SitePageSummaryViewModel
+            {
+                Key = page.Key,
+                Name = page.Name,
+                Route = page.Route,
+                Description = page.Description,
+                SectionCount = pageBlocks.Count,
+                PublishedSectionCount = pageBlocks.Count(x => x.IsPublished)
+            };
+        }).ToList();
+
+        return View(new SitePagesIndexViewModel { Pages = pages });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> EditPage(string pageKey, CancellationToken cancellationToken)
+    {
+        if (!SitePageDefinitions.TryGet(pageKey, out var page))
+            return NotFound();
+
+        ViewData["Title"] = page.Name;
+        ViewData["AdminPage"] = "Pages";
+
+        var blocks = await db.ContentBlocks.AsNoTracking()
+            .Where(x => x.PageKey == page.Key)
+            .OrderBy(x => x.SortOrder)
+            .ThenBy(x => x.SectionKey)
+            .ToListAsync(cancellationToken);
+
+        var media = await db.MediaAssets.AsNoTracking()
+            .OrderByDescending(x => x.UploadedAt)
+            .ToListAsync(cancellationToken);
+
+        return View(new SitePageEditorViewModel
+        {
+            Page = page,
+            Blocks = blocks,
+            MediaAssets = media
+        });
     }
 
     [HttpGet]
@@ -134,10 +180,6 @@ public sealed class ManagementController(
     {
         return page switch
         {
-            "content" => new AdminDashboardViewModel
-            {
-                ContentBlocks = await db.ContentBlocks.OrderBy(x => x.PageKey).ThenBy(x => x.SortOrder).ToListAsync(cancellationToken)
-            },
             "collections" => new AdminDashboardViewModel
             {
                 Collections = await db.Collections.AsNoTracking().OrderBy(x => x.SortOrder).ToListAsync(cancellationToken),
@@ -181,46 +223,60 @@ public sealed class ManagementController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveContent(Guid? id, string pageKey, string sectionKey, string title,
-        string? body, string? imagePath, bool isPublished, int sortOrder, CancellationToken cancellationToken)
+    public async Task<IActionResult> SavePageBlock(
+        Guid id,
+        string pageKey,
+        string title,
+        string? body,
+        Guid? mediaAssetId,
+        bool removeImage,
+        bool isPublished,
+        int sortOrder,
+        CancellationToken cancellationToken)
     {
-        pageKey = CleanKey(pageKey);
-        sectionKey = CleanKey(sectionKey);
-        if (pageKey.Length is < 2 or > 80 || sectionKey.Length is < 2 or > 100 ||
-            string.IsNullOrWhiteSpace(title) || title.Length > 240 || (body?.Length ?? 0) > 20000)
-            return Fail("La page, la section et le titre sont obligatoires. Le titre est limité à 240 caractères.", "content");
-        if (!IsSafeLocalPath(imagePath))
-            return Fail("Le chemin de l’image doit être un chemin local du site (ex. /uploads/nom.webp).", "content");
+        if (!SitePageDefinitions.TryGet(pageKey, out var page))
+            return NotFound();
 
-        var item = id.HasValue
-            ? await db.ContentBlocks.FirstOrDefaultAsync(x => x.Id == id.Value, cancellationToken)
-            : new ContentBlock();
-        if (item is null) return Fail("Bloc de contenu introuvable.", "content");
+        var block = await db.ContentBlocks.FirstOrDefaultAsync(
+            x => x.Id == id && x.PageKey == page.Key, cancellationToken);
 
-        var duplicate = await db.ContentBlocks.AnyAsync(
-            x => x.PageKey == pageKey && x.SectionKey == sectionKey && x.Id != item.Id, cancellationToken);
-        if (duplicate) return Fail("Cette combinaison page/section existe déjà.", "content");
+        if (block is null)
+            return NotFound();
 
-        item.PageKey = pageKey;
-        item.SectionKey = sectionKey;
-        item.Title = title.Trim();
-        item.Body = body?.Trim();
-        item.ImagePath = string.IsNullOrWhiteSpace(imagePath) ? null : imagePath.Trim();
-        item.IsPublished = isPublished;
-        item.SortOrder = sortOrder;
-        item.UpdatedAt = DateTimeOffset.UtcNow;
-        if (!id.HasValue) db.ContentBlocks.Add(item);
+        if (string.IsNullOrWhiteSpace(title) || title.Length > 240 || (body?.Length ?? 0) > 20000)
+        {
+            TempData["ErrorMessage"] = "Le titre est obligatoire (240 caractères maximum) et le texte est limité à 20 000 caractères.";
+            return RedirectToAction(nameof(EditPage), new { pageKey = page.Key });
+        }
+
+        if (removeImage)
+        {
+            block.ImagePath = null;
+        }
+        else if (mediaAssetId.HasValue)
+        {
+            var media = await db.MediaAssets.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == mediaAssetId.Value, cancellationToken);
+
+            if (media is null)
+            {
+                TempData["ErrorMessage"] = "L’image sélectionnée n’existe plus dans la médiathèque. Choisissez une autre image.";
+                return RedirectToAction(nameof(EditPage), new { pageKey = page.Key });
+            }
+
+            block.ImagePath = media.RelativePath;
+        }
+
+        block.Title = title.Trim();
+        block.Body = body?.Trim();
+        block.IsPublished = isPublished;
+        block.SortOrder = sortOrder;
+        block.UpdatedAt = DateTimeOffset.UtcNow;
+
         await db.SaveChangesAsync(cancellationToken);
-        return Success("Bloc de contenu enregistré.", "content");
-    }
 
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteContent(Guid id, CancellationToken cancellationToken)
-    {
-        var item = await db.ContentBlocks.FindAsync([id], cancellationToken);
-        if (item is not null) { db.ContentBlocks.Remove(item); await db.SaveChangesAsync(cancellationToken); }
-        return Success("Bloc supprimé.", "content");
+        TempData["StatusMessage"] = "La section « " + SitePageDefinitions.GetSectionLabel(page.Key, block.SectionKey) + " » a été enregistrée.";
+        return RedirectToAction(nameof(EditPage), new { pageKey = page.Key });
     }
 
     [HttpPost]
@@ -721,7 +777,7 @@ public sealed class ManagementController(
 
     private static string GetPageAction(string section) => section switch
     {
-        "content" => nameof(Content),
+        "content" => nameof(Pages),
         "collections" => nameof(Collections),
         "photographies" => nameof(Photographies),
         "media" => nameof(Media),
