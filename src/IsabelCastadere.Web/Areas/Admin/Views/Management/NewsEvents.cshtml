@@ -1,0 +1,84 @@
+@model NewsEventsAdminViewModel
+@{
+    ViewData["Title"] = "Nouvelles / Événements";
+}
+<section class="admin-page-section news-events-admin">
+    <div class="page-heading-row">
+        <div>
+            <span class="admin-kicker">CONTENUS ÉDITORIAUX</span>
+            <h1>Nouvelles / Événements</h1>
+            <p>Publiez les actualités d’Isabel, les expositions, les rencontres et les prochains rendez-vous.</p>
+        </div>
+        <a class="button button-primary" asp-action="EditNewsEvent">+ Nouvelle publication</a>
+    </div>
+
+    <div class="news-event-admin-stats">
+        <div><strong>@Model.Items.Count</strong><span>Publications au total</span></div>
+        <div><strong>@Model.PublishedCount</strong><span>En ligne</span></div>
+        <div><strong>@Model.DraftCount</strong><span>Brouillons</span></div>
+    </div>
+
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty-state">
+            <span class="empty-state-icon">✦</span>
+            <h2>Aucune nouvelle pour le moment</h2>
+            <p>Créez votre première actualité ou annonce d’événement. Elle apparaîtra sur la page publique après publication.</p>
+            <a class="button button-primary" asp-action="EditNewsEvent">Créer la première publication</a>
+        </div>
+    }
+    else
+    {
+        <div class="news-event-admin-list">
+            @foreach (var item in Model.Items)
+            {
+                <article class="news-event-admin-card">
+                    @if (!string.IsNullOrWhiteSpace(item.ImagePath))
+                    {
+                        <img src="@item.ImagePath" alt="@item.AltText" loading="lazy" />
+                    }
+                    else
+                    {
+                        <div class="news-event-admin-placeholder">✦</div>
+                    }
+                    <div class="news-event-admin-info">
+                        <div class="news-event-admin-meta">
+                            <span class="news-kind-chip @(item.Kind == "event" ? "event" : "news")">@(item.Kind == "event" ? "Événement" : "Actualité")</span>
+                            <span class="status-chip @(item.IsPublished ? "published" : "draft")">@(item.IsPublished ? "En ligne" : "Brouillon")</span>
+                        </div>
+                        <h2>@item.Title</h2>
+                        @if (!string.IsNullOrWhiteSpace(item.Summary))
+                        {
+                            <p>@item.Summary</p>
+                        }
+                        <small>
+                            @if (item.StartsAt.HasValue)
+                            {
+                                <span>@item.StartsAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
+                            }
+                            else if (item.PublishedAt.HasValue)
+                            {
+                                <span>Publié le @item.PublishedAt.Value.ToLocalTime().ToString("dd/MM/yyyy")</span>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(item.Location))
+                            {
+                                <span> · @item.Location</span>
+                            }
+                        </small>
+                    </div>
+                    <div class="news-event-admin-actions">
+                        <a class="button button-primary" asp-action="EditNewsEvent" asp-route-id="@item.Id">Modifier</a>
+                        @if (item.IsPublished)
+                        {
+                            <a class="button button-quiet" asp-area="" asp-controller="NewsEvents" asp-action="Details" asp-route-slug="@item.Slug" target="_blank" rel="noopener noreferrer">Voir ↗</a>
+                        }
+                        <form asp-action="DeleteNewsEvent" method="post" onsubmit="return confirm('Supprimer définitivement cette publication ?');">
+                            <input type="hidden" name="id" value="@item.Id" />
+                            <button class="button button-danger" type="submit">Supprimer</button>
+                        </form>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>

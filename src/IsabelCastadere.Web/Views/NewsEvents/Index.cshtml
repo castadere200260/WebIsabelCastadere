@@ -1,0 +1,74 @@
+@model NewsEventsPageViewModel
+@{
+    ViewData["Title"] = Model.Title("intro", "Nouvelles & événements");
+    var introImage = Model.Image("intro", string.Empty);
+}
+<section class="page-intro news-events-intro">
+    <p class="eyebrow dark">ACTUALITÉS · RENDEZ-VOUS</p>
+    <h1>@Model.Title("intro", "Nouvelles & événements")</h1>
+    <p>@Model.Body("intro", "Retrouvez les actualités, les expositions et les rendez-vous autour de mon travail photographique.")</p>
+    @if (!string.IsNullOrWhiteSpace(introImage))
+    {
+        <img class="page-intro-image" src="@introImage" alt="Photographie d’introduction des actualités" />
+    }
+</section>
+
+<section class="news-events-public-section">
+    <div class="news-events-filter" aria-label="Filtrer les publications">
+        <a class="@(string.IsNullOrEmpty(Model.ActiveFilter) ? "active" : "")" asp-controller="NewsEvents" asp-action="Index">Tout</a>
+        <a class="@(Model.ActiveFilter == "news" ? "active" : "")" asp-controller="NewsEvents" asp-action="Index" asp-route-type="news">Actualités</a>
+        <a class="@(Model.ActiveFilter == "event" ? "active" : "")" asp-controller="NewsEvents" asp-action="Index" asp-route-type="event">Événements</a>
+    </div>
+
+    @if (Model.Items.Count == 0)
+    {
+        <div class="news-events-empty">
+            <span class="eyebrow dark">BIENTÔT</span>
+            <h2>Aucune publication pour le moment</h2>
+            <p>Les prochaines nouvelles et dates de rencontre seront annoncées ici.</p>
+        </div>
+    }
+    else
+    {
+        <div class="news-events-grid">
+            @foreach (var item in Model.Items)
+            {
+                <article class="news-event-public-card">
+                    <a class="news-event-public-image" asp-controller="NewsEvents" asp-action="Details" asp-route-slug="@item.Slug">
+                        @if (!string.IsNullOrWhiteSpace(item.ImagePath))
+                        {
+                            <img src="@item.ImagePath" alt="@item.AltText" loading="lazy" />
+                        }
+                        else
+                        {
+                            <span class="news-event-image-placeholder">ISABEL CASTADERE</span>
+                        }
+                    </a>
+                    <div class="news-event-public-copy">
+                        <div class="news-event-public-meta">
+                            <span class="news-kind-chip @(item.Kind == "event" ? "event" : "news")">@(item.Kind == "event" ? "Événement" : "Actualité")</span>
+                            @if (item.StartsAt.HasValue)
+                            {
+                                <time datetime="@item.StartsAt.Value.ToString("O")">@item.StartsAt.Value.ToLocalTime().ToString("dd/MM/yyyy")</time>
+                            }
+                            else if (item.PublishedAt.HasValue)
+                            {
+                                <time datetime="@item.PublishedAt.Value.ToString("O")">@item.PublishedAt.Value.ToLocalTime().ToString("dd/MM/yyyy")</time>
+                            }
+                        </div>
+                        <h2><a asp-controller="NewsEvents" asp-action="Details" asp-route-slug="@item.Slug">@item.Title</a></h2>
+                        @if (!string.IsNullOrWhiteSpace(item.Summary))
+                        {
+                            <p>@item.Summary</p>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(item.Location))
+                        {
+                            <span class="news-event-location">⌖ @item.Location</span>
+                        }
+                        <a class="news-event-read-link" asp-controller="NewsEvents" asp-action="Details" asp-route-slug="@item.Slug">Lire la suite ↗</a>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>

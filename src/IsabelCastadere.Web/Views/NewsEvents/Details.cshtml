@@ -1,0 +1,36 @@
+@model NewsEventDetailsViewModel
+@{
+    var item = Model.Item;
+    ViewData["Title"] = item.Title;
+    var date = item.StartsAt ?? item.PublishedAt ?? item.CreatedAt;
+}
+<article class="news-event-detail-page">
+    <div class="news-event-detail-breadcrumb"><a asp-controller="NewsEvents" asp-action="Index">← Nouvelles / Événements</a></div>
+    <header class="news-event-detail-header">
+        <span class="news-kind-chip @(item.Kind == "event" ? "event" : "news")">@(item.Kind == "event" ? "Événement" : "Actualité")</span>
+        <h1>@item.Title</h1>
+        <div class="news-event-detail-meta">
+            <time datetime="@date.ToString("O")">@date.ToLocalTime().ToString("dd MMMM yyyy")</time>
+            @if (!string.IsNullOrWhiteSpace(item.Location))
+            {
+                <span>· @item.Location</span>
+            }
+        </div>
+    </header>
+    @if (!string.IsNullOrWhiteSpace(item.ImagePath))
+    {
+        <div class="news-event-detail-image"><img src="@item.ImagePath" alt="@item.AltText" /></div>
+    }
+    @if (!string.IsNullOrWhiteSpace(item.Summary))
+    {
+        <p class="news-event-detail-summary">@item.Summary</p>
+    }
+    <div class="news-event-detail-body">@item.Body</div>
+    <footer class="news-event-detail-footer">
+        <a asp-controller="NewsEvents" asp-action="Index">← Retour aux nouvelles et événements</a>
+        @if (!string.IsNullOrWhiteSpace(Model.Profile?.ContactEmail))
+        {
+            <a href="mailto:@Model.Profile.ContactEmail">Contacter @Model.Profile.DisplayName ↗</a>
+        }
+    </footer>
+</article>

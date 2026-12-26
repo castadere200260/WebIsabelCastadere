@@ -42,7 +42,12 @@ public static class SitePageDefinitions
             "contact", "Contact", "/Contact",
             "Titre, texte d’introduction et image éventuelle de la page de contact.",
             "✉",
-            [new("intro", "Introduction de la page Contact", true)])
+            [new("intro", "Introduction de la page Contact", true)]),
+        new SitePageDefinition(
+            "news-events", "Nouvelles / Événements", "/Actualites",
+            "Introduction de la rubrique et présentation des actualités et événements publiés.",
+            "✦",
+            [new("intro", "Introduction des nouvelles et événements", true)])
     ];
 
     public static bool TryGet(string? key, out SitePageDefinition page)

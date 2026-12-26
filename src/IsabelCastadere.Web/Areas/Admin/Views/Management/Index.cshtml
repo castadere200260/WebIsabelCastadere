@@ -24,7 +24,7 @@
             <span class="workspace-content">
                 <small>CONTENU DU SITE</small>
                 <strong>Pages du site</strong>
-                <span>Modifier les textes et choisir les images de l’Accueil, des Galeries, de la page Artiste et du Contact.</span>
+                <span>Modifier les textes et choisir les images de l’Accueil, des Galeries, de la page Artiste, du Contact et des Nouvelles / Événements.</span>
                 <b>Gérer les pages <span aria-hidden="true">→</span></b>
             </span>
         </a>
@@ -53,6 +53,7 @@
         <div class="dashboard-secondary-links">
             <a asp-action="Profile"><span>Profil artiste</span><small>Biographie et coordonnées →</small></a>
             <a asp-action="Messages"><span>Messages de contact</span><small>Demandes reçues →</small></a>
+            <a asp-action="NewsEvents"><span>Nouvelles / Événements</span><small>Actualités, expositions et rendez-vous →</small></a>
             <a asp-action="Navigation"><span>Menus du site</span><small>Liens de navigation →</small></a>
             <a asp-action="Settings"><span>Paramètres</span><small>Nom et référencement →</small></a>
             @if (User.IsInRole("Admin"))

@@ -30,7 +30,8 @@ public sealed class ManagementController(
             PublishedPhotographiesCount = await db.Photographies.CountAsync(x => x.IsPublished, cancellationToken),
             CollectionsCount = await db.Collections.CountAsync(cancellationToken),
             ContentBlocksCount = await db.ContentBlocks.CountAsync(cancellationToken),
-            MediaAssetsCount = await db.MediaAssets.CountAsync(cancellationToken)
+            MediaAssetsCount = await db.MediaAssets.CountAsync(cancellationToken),
+            NewsEventsCount = await db.NewsEvents.CountAsync(cancellationToken)
         };
 
         return View(model);
@@ -87,6 +88,53 @@ public sealed class ManagementController(
             Page = page,
             Blocks = blocks,
             MediaAssets = media
+        });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> NewsEvents(CancellationToken cancellationToken)
+    {
+        ViewData["Title"] = "Nouvelles / Événements";
+        ViewData["AdminPage"] = "NewsEvents";
+
+        var items = await db.NewsEvents.AsNoTracking()
+            .OrderByDescending(x => x.PublishedAt ?? x.CreatedAt)
+            .ThenBy(x => x.SortOrder)
+            .ToListAsync(cancellationToken);
+
+        return View(new NewsEventsAdminViewModel
+        {
+            Items = items,
+            PublishedCount = items.Count(x => x.IsPublished),
+            DraftCount = items.Count(x => !x.IsPublished)
+        });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> EditNewsEvent(Guid? id, CancellationToken cancellationToken)
+    {
+        ViewData["Title"] = id.HasValue ? "Modifier une publication" : "Nouvelle publication";
+        ViewData["AdminPage"] = "NewsEvents";
+
+        NewsEvent item;
+        if (id.HasValue)
+        {
+            var existing = await db.NewsEvents.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == id.Value, cancellationToken);
+            if (existing is null) return NotFound();
+            item = existing;
+        }
+        else
+        {
+            item = new NewsEvent { Id = Guid.Empty, Kind = "news", IsPublished = false };
+        }
+
+        return View(new NewsEventEditorViewModel
+        {
+            Item = item,
+            MediaAssets = await db.MediaAssets.AsNoTracking()
+                .OrderByDescending(x => x.UploadedAt)
+                .ToListAsync(cancellationToken)
         });
     }
 
@@ -219,6 +267,103 @@ public sealed class ManagementController(
             },
             _ => new AdminDashboardViewModel()
         };
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveNewsEvent(
+        Guid? id,
+        string title,
+        string kind,
+        string? summary,
+        string body,
+        Guid? mediaAssetId,
+        bool removeImage,
+        string? location,
+        DateTimeOffset? startsAt,
+        DateTimeOffset? endsAt,
+        bool isPublished,
+        int sortOrder,
+        CancellationToken cancellationToken)
+    {
+        kind = (kind ?? string.Empty).Trim().ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(title) || title.Length > 180 ||
+            (summary?.Length ?? 0) > 600 || string.IsNullOrWhiteSpace(body) || body.Length > 50000 ||
+            location?.Length > 180 || kind is not ("news" or "event"))
+        {
+            TempData["ErrorMessage"] = "Vérifiez le titre, le type, le résumé et le contenu de la publication.";
+            return RedirectToAction(nameof(NewsEvents));
+        }
+
+        if (startsAt.HasValue && endsAt.HasValue && endsAt.Value < startsAt.Value)
+        {
+            TempData["ErrorMessage"] = "La date de fin doit être postérieure à la date de début.";
+            return RedirectToAction(nameof(NewsEvents));
+        }
+
+        NewsEvent item;
+        if (id.HasValue && id.Value != Guid.Empty)
+        {
+            item = await db.NewsEvents.FirstOrDefaultAsync(x => x.Id == id.Value, cancellationToken)
+                ?? throw new InvalidOperationException("La publication à modifier est introuvable.");
+        }
+        else
+        {
+            item = new NewsEvent { Id = Guid.NewGuid(), CreatedAt = DateTimeOffset.UtcNow };
+            db.NewsEvents.Add(item);
+        }
+
+        if (removeImage)
+        {
+            item.ImagePath = null;
+            item.AltText = null;
+        }
+        else if (mediaAssetId.HasValue)
+        {
+            var media = await db.MediaAssets.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == mediaAssetId.Value, cancellationToken);
+
+            if (media is null)
+            {
+                TempData["ErrorMessage"] = "L’image choisie n’existe plus dans la médiathèque.";
+                return RedirectToAction(nameof(EditNewsEvent), new { id });
+            }
+
+            item.ImagePath = media.RelativePath;
+            item.AltText = media.AltText;
+        }
+
+        item.Title = title.Trim();
+        item.Slug = await UniqueNewsEventSlugAsync(Slugify(title), item.Id, cancellationToken);
+        item.Kind = kind;
+        item.Summary = summary?.Trim();
+        item.Body = body.Trim();
+        item.Location = location?.Trim();
+        item.StartsAt = startsAt?.ToUniversalTime();
+        item.EndsAt = endsAt?.ToUniversalTime();
+        item.SortOrder = sortOrder;
+        item.IsPublished = isPublished;
+        item.PublishedAt = isPublished ? item.PublishedAt ?? DateTimeOffset.UtcNow : null;
+        item.UpdatedAt = DateTimeOffset.UtcNow;
+
+        await db.SaveChangesAsync(cancellationToken);
+        TempData["StatusMessage"] = isPublished
+            ? "La publication est enregistrée et visible sur le site."
+            : "Le brouillon est enregistré. Il n’est pas visible sur le site.";
+        return RedirectToAction(nameof(NewsEvents));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteNewsEvent(Guid id, CancellationToken cancellationToken)
+    {
+        var item = await db.NewsEvents.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+        if (item is null)
+            return Success("Publication introuvable ou déjà supprimée.", "news-events");
+
+        db.NewsEvents.Remove(item);
+        await db.SaveChangesAsync(cancellationToken);
+        return Success("Publication supprimée. Le fichier image reste disponible dans la médiathèque.", "news-events");
     }
 
     [HttpPost]
@@ -713,8 +858,9 @@ public sealed class ManagementController(
         var usedByCollection = await db.Collections.AnyAsync(x => x.CoverImagePath == item.RelativePath, cancellationToken);
         var usedByPhoto = await db.Photographies.AnyAsync(x => x.ImagePath == item.RelativePath, cancellationToken);
         var usedByProfile = await db.ArtistProfiles.AnyAsync(x => x.PortraitPath == item.RelativePath, cancellationToken);
-        if (usedByContent || usedByCollection || usedByPhoto || usedByProfile)
-            return Fail("Cette image est encore utilisée par le site. Remplacez d’abord ses références.", "media");
+        var usedByNewsEvent = await db.NewsEvents.AnyAsync(x => x.ImagePath == item.RelativePath, cancellationToken);
+        if (usedByContent || usedByCollection || usedByPhoto || usedByProfile || usedByNewsEvent)
+            return Fail("Cette image est encore utilisée par une page, une photographie, une collection, le profil artiste ou une actualité. Remplacez d’abord ses références.", "media");
 
         if (item.RelativePath.StartsWith("/uploads/", StringComparison.Ordinal))
         {
@@ -778,6 +924,7 @@ public sealed class ManagementController(
     private static string GetPageAction(string section) => section switch
     {
         "content" => nameof(Pages),
+        "news-events" => nameof(NewsEvents),
         "collections" => nameof(Collections),
         "photographies" => nameof(Photographies),
         "media" => nameof(Media),
@@ -885,6 +1032,16 @@ public sealed class ManagementController(
         var candidate = slug;
         var suffix = 2;
         while (await db.Collections.AnyAsync(x => x.Slug == candidate && x.Id != currentId, cancellationToken))
+            candidate = $"{slug}-{suffix++}";
+        return candidate;
+    }
+
+    private async Task<string> UniqueNewsEventSlugAsync(string baseSlug, Guid currentId, CancellationToken cancellationToken)
+    {
+        var slug = string.IsNullOrWhiteSpace(baseSlug) ? Guid.NewGuid().ToString("N") : baseSlug;
+        var candidate = slug;
+        var suffix = 2;
+        while (await db.NewsEvents.AnyAsync(x => x.Slug == candidate && x.Id != currentId, cancellationToken))
             candidate = $"{slug}-{suffix++}";
         return candidate;
     }

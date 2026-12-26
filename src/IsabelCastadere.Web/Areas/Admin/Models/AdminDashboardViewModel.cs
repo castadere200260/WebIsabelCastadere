@@ -10,6 +10,7 @@ public sealed class AdminDashboardViewModel
     public int CollectionsCount { get; init; }
     public int ContentBlocksCount { get; init; }
     public int MediaAssetsCount { get; init; }
+    public int NewsEventsCount { get; init; }
     public ArtistProfile Profile { get; init; } = new();
     public List<ContentBlock> ContentBlocks { get; init; } = [];
     public List<Collection> Collections { get; init; } = [];
@@ -20,5 +21,6 @@ public sealed class AdminDashboardViewModel
     public List<NavigationItem> NavigationItems { get; init; } = [];
     public List<SiteSetting> Settings { get; init; } = [];
     public List<MediaAsset> MediaAssets { get; init; } = [];
+    public List<NewsEvent> NewsEvents { get; init; } = [];
     public List<AdminUser> Users { get; init; } = [];
 }

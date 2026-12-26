@@ -17,6 +17,7 @@ public sealed class PortfolioDbContext(DbContextOptions<PortfolioDbContext> opti
     public DbSet<NavigationItem> NavigationItems => Set<NavigationItem>();
     public DbSet<SiteSetting> SiteSettings => Set<SiteSetting>();
     public DbSet<MediaAsset> MediaAssets => Set<MediaAsset>();
+    public DbSet<NewsEvent> NewsEvents => Set<NewsEvent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -102,6 +103,22 @@ public sealed class PortfolioDbContext(DbContextOptions<PortfolioDbContext> opti
             e.Property(x => x.RelativePath).HasMaxLength(500).IsRequired();
             e.Property(x => x.ContentType).HasMaxLength(120).IsRequired();
             e.Property(x => x.AltText).HasMaxLength(300);
+        });
+
+        modelBuilder.Entity<NewsEvent>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => x.Slug).IsUnique();
+            e.HasIndex(x => new { x.IsPublished, x.PublishedAt });
+            e.HasIndex(x => x.Kind);
+            e.Property(x => x.Title).HasMaxLength(180).IsRequired();
+            e.Property(x => x.Slug).HasMaxLength(200).IsRequired();
+            e.Property(x => x.Kind).HasMaxLength(20).IsRequired();
+            e.Property(x => x.Summary).HasMaxLength(600);
+            e.Property(x => x.Body).HasColumnType("text").IsRequired();
+            e.Property(x => x.ImagePath).HasMaxLength(500);
+            e.Property(x => x.AltText).HasMaxLength(300);
+            e.Property(x => x.Location).HasMaxLength(180);
         });
     }
 }

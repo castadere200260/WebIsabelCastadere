@@ -27,7 +27,7 @@
 }
 else
 {
-    <a asp-controller="Home" asp-action="Index">Accueil</a><a asp-controller="Gallery" asp-action="Index">Galeries</a><a asp-controller="Artist" asp-action="Index">L’artiste</a><a asp-controller="Contact" asp-action="Index">Contact</a>
+    <a asp-controller="Home" asp-action="Index">Accueil</a><a asp-controller="Gallery" asp-action="Index">Galeries</a><a asp-controller="Artist" asp-action="Index">L’artiste</a><a asp-controller="NewsEvents" asp-action="Index">Nouvelles / Événements</a><a asp-controller="Contact" asp-action="Index">Contact</a>
 }
 @if (User.Identity?.IsAuthenticated == true && (User.IsInRole("Admin") || User.IsInRole("Editor")))
 {

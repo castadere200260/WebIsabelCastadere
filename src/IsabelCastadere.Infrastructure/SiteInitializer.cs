@@ -114,7 +114,8 @@ public static class SiteInitializer
             new ContentBlock { PageKey = "home", SectionKey = "quote", Title = "LA PHOTOGRAPHIE COMME LANGAGE", Body = "« La beauté se révèle à celui qui prend le temps de regarder. »", SortOrder = 40 },
             new ContentBlock { PageKey = "gallery", SectionKey = "intro", Title = "Les galeries.", Body = "Des fragments de lumière, des instants suspendus.", SortOrder = 10 },
             new ContentBlock { PageKey = "artist", SectionKey = "intro", Title = "Une histoire de regard.", Body = "À travers mon objectif, je cherche à révéler la poésie du réel : une lumière, une matière, une présence.", SortOrder = 10 },
-            new ContentBlock { PageKey = "contact", SectionKey = "intro", Title = "Parlons de votre projet.", Body = "Pour une collaboration, une exposition ou simplement échanger autour de la photographie.", SortOrder = 10 }
+            new ContentBlock { PageKey = "contact", SectionKey = "intro", Title = "Parlons de votre projet.", Body = "Pour une collaboration, une exposition ou simplement échanger autour de la photographie.", SortOrder = 10 },
+            new ContentBlock { PageKey = "news-events", SectionKey = "intro", Title = "Nouvelles & événements", Body = "Retrouvez les actualités, les expositions et les rendez-vous autour de mon travail photographique.", SortOrder = 10 }
         };
 
         foreach (var item in defaults)
@@ -140,6 +141,17 @@ public static class SiteInitializer
                 new NavigationItem { Label = "Galeries", Url = "/Gallery", SortOrder = 20 },
                 new NavigationItem { Label = "L’artiste", Url = "/Artist", SortOrder = 30 },
                 new NavigationItem { Label = "Contact", Url = "/Contact", SortOrder = 40 });
+        }
+
+        if (!await db.NavigationItems.AnyAsync(x => x.Url == "/Actualites", cancellationToken))
+        {
+            db.NavigationItems.Add(new NavigationItem
+            {
+                Label = "Nouvelles / Événements",
+                Url = "/Actualites",
+                SortOrder = 35,
+                IsVisible = true
+            });
         }
 
         var settings = new[]

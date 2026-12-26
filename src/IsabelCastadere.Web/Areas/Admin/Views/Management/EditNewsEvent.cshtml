@@ -1,0 +1,138 @@
+@model NewsEventEditorViewModel
+@{
+    var item = Model.Item;
+    var isNew = item.Id == Guid.Empty;
+    var selectedMedia = Model.MediaAssets.FirstOrDefault(x => x.RelativePath == item.ImagePath);
+    ViewData["Title"] = isNew ? "Nouvelle publication" : "Modifier une publication";
+}
+<section class="admin-page-section news-event-editor">
+    <div class="page-editor-breadcrumb">
+        <a asp-action="NewsEvents">← Nouvelles / Événements</a><span>/</span><span>@ViewData["Title"]</span>
+    </div>
+    <div class="page-heading-row">
+        <div>
+            <span class="admin-kicker">PUBLICATION ÉDITORIALE</span>
+            <h1>@(isNew ? "Créer une publication" : "Modifier la publication")</h1>
+            <p>Rédigez une actualité ou annoncez un événement. Vous pourrez la laisser en brouillon avant sa publication.</p>
+        </div>
+    </div>
+
+    <form asp-action="SaveNewsEvent" method="post" class="news-event-edit-form">
+        <input type="hidden" name="id" value="@item.Id" />
+        <div class="news-event-edit-main">
+            <section class="admin-card">
+                <h2>Contenu</h2>
+                <label class="page-field">
+                    <span>Titre de la publication</span>
+                    <input name="title" value="@item.Title" maxlength="180" required placeholder="Ex. Exposition photographique à Sarlat" />
+                </label>
+                <label class="page-field">
+                    <span>Type de publication</span>
+                    <select name="kind">
+                        <option value="news" selected="@(item.Kind == "news")">Nouvelle / Actualité</option>
+                        <option value="event" selected="@(item.Kind == "event")">Événement</option>
+                    </select>
+                </label>
+                <label class="page-field">
+                    <span>Résumé court</span>
+                    <textarea name="summary" rows="3" maxlength="600" placeholder="Quelques lignes pour présenter cette publication…">@item.Summary</textarea>
+                </label>
+                <label class="page-field">
+                    <span>Texte complet</span>
+                    <textarea name="body" rows="12" maxlength="50000" required placeholder="Rédigez le contenu de votre actualité ou de votre événement…">@item.Body</textarea>
+                </label>
+            </section>
+
+            <section class="admin-card">
+                <h2>Image de présentation</h2>
+                <p class="form-help">Choisissez une image déjà importée dans la médiathèque. Pour ajouter un nouveau fichier, ouvrez d’abord la Médiathèque.</p>
+                <div class="news-event-image-preview" id="news-event-image-preview">
+                    @if (!string.IsNullOrWhiteSpace(item.ImagePath))
+                    {
+                        <img src="@item.ImagePath" alt="@item.AltText" />
+                    }
+                    else
+                    {
+                        <div class="page-image-empty">Aucune image sélectionnée</div>
+                    }
+                </div>
+                <label class="page-field">
+                    <span>Image de la médiathèque</span>
+                    <select name="mediaAssetId" id="news-event-media">
+                        <option value="">Conserver l’image actuelle</option>
+                        @foreach (var media in Model.MediaAssets)
+                        {
+                            <option value="@media.Id" data-image-url="@media.RelativePath" selected="@(selectedMedia?.Id == media.Id)">@media.FileName</option>
+                        }
+                    </select>
+                </label>
+                @if (Model.MediaAssets.Count == 0)
+                {
+                    <a class="page-media-link" asp-action="Media">Ouvrir la médiathèque pour importer une image →</a>
+                }
+                <label class="page-remove-image"><input type="checkbox" name="removeImage" value="true" /> Retirer l’image actuelle</label>
+            </section>
+        </div>
+
+        <aside class="news-event-edit-side">
+            <section class="admin-card">
+                <h2>Publication</h2>
+                <label class="news-event-publish-check">
+                    <input type="checkbox" name="isPublished" value="true" checked="@item.IsPublished" />
+                    Publier sur le site
+                </label>
+                <label class="page-field">
+                    <span>Ordre d’affichage</span>
+                    <input type="number" name="sortOrder" value="@item.SortOrder" />
+                </label>
+                <div class="news-event-edit-actions">
+                    <button class="button button-primary" type="submit">Enregistrer</button>
+                    <a class="button button-quiet" asp-action="NewsEvents">Annuler</a>
+                </div>
+                @if (!isNew && item.IsPublished)
+                {
+                    <a class="news-event-public-link" asp-area="" asp-controller="NewsEvents" asp-action="Details" asp-route-slug="@item.Slug" target="_blank" rel="noopener noreferrer">Voir la publication publique ↗</a>
+                }
+            </section>
+            <section class="admin-card">
+                <h2>Date et lieu</h2>
+                <label class="page-field">
+                    <span>Date et heure de début (facultatif)</span>
+                    <input type="datetime-local" name="startsAt" value="@item.StartsAt?.ToLocalTime().ToString("yyyy-MM-ddTHH:mm")" />
+                </label>
+                <label class="page-field">
+                    <span>Date et heure de fin (facultatif)</span>
+                    <input type="datetime-local" name="endsAt" value="@item.EndsAt?.ToLocalTime().ToString("yyyy-MM-ddTHH:mm")" />
+                </label>
+                <label class="page-field">
+                    <span>Lieu (facultatif)</span>
+                    <input name="location" value="@item.Location" maxlength="180" placeholder="Ex. Sarlat-la-Canéda" />
+                </label>
+            </section>
+        </aside>
+    </form>
+</section>
+@section Scripts {
+<script>
+(() => {
+    const select = document.getElementById("news-event-media");
+    const preview = document.getElementById("news-event-image-preview");
+    const remove = document.querySelector('input[name="removeImage"]');
+    if (!select || !preview) return;
+    select.addEventListener("change", () => {
+        const imagePath = select.options[select.selectedIndex]?.dataset?.imageUrl;
+        if (remove) remove.checked = false;
+        if (imagePath) {
+            preview.innerHTML = '<img alt="Aperçu de l’image sélectionnée" />';
+            preview.querySelector("img").src = imagePath;
+        }
+    });
+    if (remove) remove.addEventListener("change", () => {
+        if (remove.checked) {
+            select.value = "";
+            preview.innerHTML = '<div class="page-image-empty">Aucune image après enregistrement</div>';
+        }
+    });
+})();
+</script>
+}
