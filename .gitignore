@@ -12,3 +12,7 @@ TestResults/
 
 # Local-only ASP.NET Core development configuration
 **/appsettings.Development.json
+
+# Files uploaded through the CMS are runtime data, not source files
+**/wwwroot/uploads/*
+!**/wwwroot/uploads/.gitkeep

@@ -1,6 +1,42 @@
-@{ ViewData["Title"] = "Photographie & émotion"; }
-<section class="hero"><div class="hero-content"><p class="eyebrow">PHOTOGRAPHIE · ART · ÉMOTION</p><h1>Isabel<br><em>Castadere</em></h1><p class="hero-copy">Capturer la beauté du monde<br>dans toute sa sensibilité.</p><a class="button button-gold" asp-controller="Gallery" asp-action="Index">Découvrir les galeries <span>↗</span></a></div><a class="scroll-cue" href="#galeries">DÉFILER ↓</a></section>
-<section class="gallery-section" id="galeries"><div class="section-heading"><span>01 / PORTFOLIO</span><h2>Un regard, <em>des histoires.</em></h2><p>Explorer les univers photographiques.</p></div>
-<div class="collection-grid"><a class="collection-card landscape" asp-controller="Gallery" asp-action="Index"><h3>Paysages</h3><b>Explorer ↗</b></a><a class="collection-card portrait" asp-controller="Gallery" asp-action="Index"><h3>Portraits</h3><b>Explorer ↗</b></a><a class="collection-card nature" asp-controller="Gallery" asp-action="Index"><h3>Nature</h3><b>Explorer ↗</b></a><a class="collection-card art" asp-controller="Gallery" asp-action="Index"><h3>Regards artistiques</h3><b>Explorer ↗</b></a></div></section>
-<section class="artist-preview"><div class="artist-photo"></div><div class="artist-copy"><p class="eyebrow dark">02 / L’ARTISTE</p><h2>Isabel<br><em>Castadere</em></h2><p>Photographier, c’est prendre le temps de regarder. Chercher la lumière, saisir une émotion, raconter une histoire sans avoir besoin de mots.</p><a class="text-link" asp-controller="Artist" asp-action="Index">Découvrir mon univers ↗</a></div></section>
-<section class="quote-section"><p class="eyebrow">LA PHOTOGRAPHIE COMME LANGAGE</p><blockquote>« La beauté se révèle à celui qui prend le temps <em>de regarder.</em> »</blockquote><a class="button button-outline" asp-controller="Contact" asp-action="Index">Échanger avec Isabel ↗</a></section>
+@model IsabelCastadere.Web.Models.SitePageViewModel
+@{
+    ViewData["Title"] = "Photographie & émotion";
+    var displayName = Model.Profile?.DisplayName ?? "Isabel Castadere";
+    var nameParts = displayName.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+    var firstName = nameParts.FirstOrDefault() ?? displayName;
+    var surname = nameParts.Length > 1 ? nameParts[1] : string.Empty;
+    var heroImage = Model.Image("hero", "/images/hero/hero-home.webp");
+    var portrait = Model.Profile?.PortraitPath ?? "/images/artist/isabel-portrait.webp";
+}
+<section class="hero" style="background-image:linear-gradient(90deg,#0b0b0a 0%,#0b0b0a88 48%,#0b0b0a22),url('@heroImage')">
+    <div class="hero-content">
+        <p class="eyebrow">@Model.Title("hero", "PHOTOGRAPHIE · ART · ÉMOTION")</p>
+        <h1>@firstName<br /><em>@surname</em></h1>
+        <p class="hero-copy">@Model.Body("hero", "Capturer la beauté du monde dans toute sa sensibilité.")</p>
+        <a class="button button-gold" asp-controller="Gallery" asp-action="Index">@Model.Title("hero-cta", "Découvrir les galeries") <span>↗</span></a>
+    </div>
+    <a class="scroll-cue" href="#galeries">DÉFILER ↓</a>
+</section>
+<section class="gallery-section" id="galeries">
+    <div class="section-heading"><span>01 / PORTFOLIO</span><h2>@Model.Title("portfolio", "Un regard, des histoires.")</h2><p>@Model.Body("portfolio", "Explorer les univers photographiques.")</p></div>
+    <div class="collection-grid">
+    @foreach (var collection in Model.Collections)
+    {
+        <a class="collection-card" asp-controller="Gallery" asp-action="Index" asp-route-collectionId="@collection.Id"
+           style="background-image:linear-gradient(0deg,#000b,transparent 65%),url('@(collection.CoverImagePath ?? "/images/collections/paysages.webp")')">
+            <h3>@collection.Name</h3><b>Explorer ↗</b>
+        </a>
+    }
+    </div>
+</section>
+<section class="artist-preview">
+    <div class="artist-photo" style="background-image:url('@portrait')"></div>
+    <div class="artist-copy"><p class="eyebrow dark">@Model.Title("artist", "02 / L’ARTISTE")</p><h2>@firstName<br /><em>@surname</em></h2>
+        <p>@(Model.Profile?.Biography ?? Model.Body("artist", "Photographier, c’est prendre le temps de regarder."))</p>
+        <a class="text-link" asp-controller="Artist" asp-action="Index">@(Model.Title("artist-cta", "Découvrir mon univers")) ↗</a>
+    </div>
+</section>
+<section class="quote-section"><p class="eyebrow">@Model.Title("quote", "LA PHOTOGRAPHIE COMME LANGAGE")</p>
+    <blockquote>@Model.Body("quote", "« La beauté se révèle à celui qui prend le temps de regarder. »")</blockquote>
+    <a class="button button-outline" asp-controller="Contact" asp-action="Index">Échanger avec @firstName ↗</a>
+</section>

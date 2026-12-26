@@ -1,0 +1,254 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Tableau de bord";
+}
+<section id="overview" class="admin-section">
+    <div class="section-title"><div><span class="admin-kicker">VUE D’ENSEMBLE</span><h1>Tableau de bord</h1><p>Gérez les contenus visibles sur le site public depuis cet espace.</p></div><a class="button button-primary" href="/">Voir le site ↗</a></div>
+    <div class="stat-grid">
+        <article class="stat-card"><span>Collections</span><strong>@Model.Collections.Count</strong></article>
+        <article class="stat-card"><span>Photographies publiées</span><strong>@Model.PublishedPhotographiesCount</strong></article>
+        <article class="stat-card"><span>Messages non lus</span><strong>@Model.UnreadMessagesCount</strong></article>
+        <article class="stat-card"><span>Blocs de contenu</span><strong>@Model.ContentBlocks.Count</strong></article>
+    </div>
+    <div class="admin-hint"><strong>Mode d’emploi</strong><span>Modifiez les blocs de texte, ajoutez vos images dans la bibliothèque, puis utilisez leurs chemins dans le profil, les collections ou les photographies. Les éléments publiés apparaissent sur le site public.</span></div>
+</section>
+
+<section id="content" class="admin-section">
+    <div class="section-title"><div><span class="admin-kicker">ÉDITION</span><h2>Textes & pages</h2><p>Chaque bloc est identifié par une page et une section. Le titre et le texte sont affichés par le site public.</p></div></div>
+    <div class="admin-card">
+        <h3>Ajouter un bloc de contenu</h3>
+        <form asp-action="SaveContent" method="post" class="admin-form grid-form">
+            <label>Page<input name="pageKey" placeholder="home, gallery, artist, contact" required /></label>
+            <label>Section<input name="sectionKey" placeholder="hero, intro, quote" required /></label>
+            <label class="wide">Titre<input name="title" required /></label>
+            <label class="wide">Texte<textarea name="body" rows="3"></textarea></label>
+            <label class="wide">Chemin d’image (facultatif)<input name="imagePath" placeholder="/uploads/nom-image.webp" /></label>
+            <label>Ordre<input name="sortOrder" type="number" value="50" /></label>
+            <label class="check-label"><input name="isPublished" type="checkbox" value="true" checked /> Publier</label>
+            <div class="wide"><button class="button button-primary" type="submit">Ajouter le bloc</button></div>
+        </form>
+    </div>
+    @foreach (var block in Model.ContentBlocks)
+    {
+        <div class="admin-card">
+            <div class="card-heading"><h3>@block.PageKey / @block.SectionKey</h3><span class="status-chip @(block.IsPublished ? "published" : "draft")">@(block.IsPublished ? "Publié" : "Brouillon")</span></div>
+            <form asp-action="SaveContent" method="post" class="admin-form grid-form">
+                <input type="hidden" name="id" value="@block.Id" />
+                <label>Page<input name="pageKey" value="@block.PageKey" required /></label>
+                <label>Section<input name="sectionKey" value="@block.SectionKey" required /></label>
+                <label class="wide">Titre<input name="title" value="@block.Title" required /></label>
+                <label class="wide">Texte<textarea name="body" rows="3">@block.Body</textarea></label>
+                <label class="wide">Chemin d’image<input name="imagePath" value="@block.ImagePath" /></label>
+                <label>Ordre<input name="sortOrder" type="number" value="@block.SortOrder" /></label>
+                <label class="check-label"><input name="isPublished" type="checkbox" value="true" checked="@block.IsPublished" /> Publier</label>
+                <div class="form-actions wide"><button class="button button-primary" type="submit">Enregistrer</button></div>
+            </form>
+            <form asp-action="DeleteContent" method="post" class="inline-form" onsubmit="return confirm('Supprimer ce bloc ?');"><input type="hidden" name="id" value="@block.Id" /><button class="button button-danger" type="submit">Supprimer</button></form>
+        </div>
+    }
+</section>
+
+<section id="collections" class="admin-section">
+    <div class="section-title"><div><span class="admin-kicker">PORTFOLIO</span><h2>Collections</h2><p>Créez les catégories de galeries, leurs couvertures et leur ordre d’affichage.</p></div></div>
+    <div class="admin-card">
+        <h3>Nouvelle collection</h3>
+        <form asp-action="SaveCollection" method="post" class="admin-form grid-form">
+            <label>Nom<input name="name" required /></label><label>Description<input name="description" /></label>
+            <label class="wide">Image de couverture<input name="coverImagePath" placeholder="/uploads/collection.webp" /></label>
+            <label>Ordre<input name="sortOrder" type="number" value="50" /></label>
+            <label class="check-label"><input name="isPublished" type="checkbox" value="true" checked /> Publier</label>
+            <div class="wide"><button class="button button-primary" type="submit">Ajouter la collection</button></div>
+        </form>
+    </div>
+    @foreach (var collection in Model.Collections)
+    {
+        <div class="admin-card">
+            <div class="card-heading"><h3>@collection.Name</h3><span class="status-chip @(collection.IsPublished ? "published" : "draft")">@(collection.IsPublished ? "Publiée" : "Brouillon")</span></div>
+            <form asp-action="SaveCollection" method="post" class="admin-form grid-form">
+                <input type="hidden" name="id" value="@collection.Id" />
+                <label>Nom<input name="name" value="@collection.Name" required /></label>
+                <label>Description<input name="description" value="@collection.Description" /></label>
+                <label class="wide">Image de couverture<input name="coverImagePath" value="@collection.CoverImagePath" /></label>
+                <label>Ordre<input name="sortOrder" type="number" value="@collection.SortOrder" /></label>
+                <label class="check-label"><input name="isPublished" type="checkbox" value="true" checked="@collection.IsPublished" /> Publier</label>
+                <div class="wide"><button class="button button-primary" type="submit">Enregistrer</button></div>
+            </form>
+            <form asp-action="DeleteCollection" method="post" class="inline-form" onsubmit="return confirm('Supprimer cette collection ?');"><input type="hidden" name="id" value="@collection.Id" /><button class="button button-danger" type="submit">Supprimer</button></form>
+        </div>
+    }
+</section>
+
+<section id="photographies" class="admin-section">
+    <div class="section-title"><div><span class="admin-kicker">GALERIES</span><h2>Photographies</h2><p>Ajoutez, classez et publiez les photographies dans les collections.</p></div></div>
+    <div class="admin-card">
+        <h3>Nouvelle photographie</h3>
+        <form asp-action="SavePhotography" method="post" class="admin-form grid-form">
+            <label>Titre<input name="title" required /></label>
+            <label>Collection<select name="collectionId"><option value="">Sans collection</option>@foreach (var collection in Model.Collections) { <option value="@collection.Id">@collection.Name</option> }</select></label>
+            <label class="wide">Chemin de l’image<input name="imagePath" placeholder="/uploads/photo.webp" required /></label>
+            <label>Texte alternatif<input name="altText" /></label><label>Ordre<input name="sortOrder" type="number" value="50" /></label>
+            <label class="wide">Description<textarea name="description" rows="2"></textarea></label>
+            <label class="check-label"><input name="isPublished" type="checkbox" value="true" checked /> Publier</label>
+            <div class="wide"><button class="button button-primary" type="submit">Ajouter la photographie</button></div>
+        </form>
+    </div>
+    <div class="photo-admin-grid">
+    @foreach (var photo in Model.Photographies)
+    {
+        <div class="admin-card photo-admin-card">
+            <img src="@photo.ImagePath" alt="@photo.AltText" />
+            <form asp-action="SavePhotography" method="post" class="admin-form">
+                <input type="hidden" name="id" value="@photo.Id" />
+                <label>Titre<input name="title" value="@photo.Title" required /></label>
+                <label>Collection<select name="collectionId"><option value="">Sans collection</option>@foreach (var collection in Model.Collections) { <option value="@collection.Id" selected="@(photo.CollectionId == collection.Id)">@collection.Name</option> }</select></label>
+                <label>Image<input name="imagePath" value="@photo.ImagePath" required /></label>
+                <label>Texte alternatif<input name="altText" value="@photo.AltText" /></label>
+                <label>Description<textarea name="description" rows="2">@photo.Description</textarea></label>
+                <label>Ordre<input name="sortOrder" type="number" value="@photo.SortOrder" /></label>
+                <label class="check-label"><input name="isPublished" type="checkbox" value="true" checked="@photo.IsPublished" /> Publier</label>
+                <button class="button button-primary" type="submit">Enregistrer</button>
+            </form>
+            <form asp-action="DeletePhotography" method="post" class="inline-form" onsubmit="return confirm('Supprimer cette photographie ?');"><input type="hidden" name="id" value="@photo.Id" /><button class="button button-danger" type="submit">Supprimer</button></form>
+        </div>
+    }
+    </div>
+</section>
+
+<section id="media" class="admin-section">
+    <div class="section-title"><div><span class="admin-kicker">FICHIERS</span><h2>Bibliothèque d’images</h2><p>Formats JPG, PNG et WebP. Taille maximale : 15 Mo par fichier.</p></div></div>
+    <div class="admin-card">
+        <h3>Téléverser une image</h3>
+        <form asp-action="UploadMedia" method="post" enctype="multipart/form-data" class="admin-form grid-form">
+            <label class="wide">Fichier image<input type="file" name="file" accept=".jpg,.jpeg,.png,.webp" required /></label>
+            <label class="wide">Texte alternatif<input name="altText" placeholder="Décrire brièvement la photographie" /></label>
+            <div class="wide"><button class="button button-primary" type="submit">Téléverser</button></div>
+        </form>
+    </div>
+    <div class="media-grid">
+    @foreach (var media in Model.MediaAssets)
+    {
+        <article class="media-card">
+            <img src="@media.RelativePath" alt="@media.AltText" />
+            <strong>@media.FileName</strong><code>@media.RelativePath</code>
+            <button class="button button-quiet" type="button" onclick="navigator.clipboard.writeText('@media.RelativePath')">Copier le chemin</button>
+            <form asp-action="DeleteMedia" method="post" onsubmit="return confirm('Supprimer cette image ?');"><input type="hidden" name="id" value="@media.Id" /><button class="button button-danger" type="submit">Supprimer</button></form>
+        </article>
+    }
+    </div>
+</section>
+
+<section id="profile" class="admin-section">
+    <div class="section-title"><div><span class="admin-kicker">IDENTITÉ</span><h2>Profil artiste</h2><p>Informations utilisées sur la page « L’artiste » et la page de contact.</p></div></div>
+    <div class="admin-card">
+        <form asp-action="SaveProfile" method="post" class="admin-form grid-form">
+            <label>Nom affiché<input name="displayName" value="@Model.Profile.DisplayName" required /></label>
+            <label>Signature<input name="tagline" value="@Model.Profile.Tagline" /></label>
+            <label class="wide">Biographie<textarea name="biography" rows="6">@Model.Profile.Biography</textarea></label>
+            <label class="wide">Chemin du portrait<input name="portraitPath" value="@Model.Profile.PortraitPath" placeholder="/uploads/portrait.webp" /></label>
+            <label>E-mail de contact<input name="contactEmail" type="email" value="@Model.Profile.ContactEmail" /></label>
+            <label>Téléphone<input name="contactPhone" value="@Model.Profile.ContactPhone" /></label>
+            <label>Ville / localisation<input name="location" value="@Model.Profile.Location" /></label>
+            <label>Instagram (URL)<input name="instagramUrl" value="@Model.Profile.InstagramUrl" /></label>
+            <label>Facebook (URL)<input name="facebookUrl" value="@Model.Profile.FacebookUrl" /></label>
+            <label>Site externe (URL)<input name="websiteUrl" value="@Model.Profile.WebsiteUrl" /></label>
+            <div class="wide"><button class="button button-primary" type="submit">Enregistrer le profil</button></div>
+        </form>
+    </div>
+</section>
+
+<section id="messages" class="admin-section">
+    <div class="section-title"><div><span class="admin-kicker">CONTACT</span><h2>Messages reçus</h2><p>Consultez les demandes envoyées depuis le formulaire public.</p></div></div>
+    @if (Model.Messages.Count == 0) { <div class="admin-card"><p>Aucun message reçu pour le moment.</p></div> }
+    @foreach (var message in Model.Messages)
+    {
+        <article class="admin-card message-card">
+            <div class="card-heading"><h3>@message.Subject</h3><span class="status-chip @(message.IsRead ? "read" : "unread")">@(message.IsRead ? "Lu" : "Non lu")</span></div>
+            <p><strong>@message.Name</strong> · <a href="mailto:@message.Email">@message.Email</a> · @message.ReceivedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
+            <p class="message-body">@message.Message</p>
+            <div class="inline-actions">
+                <form asp-action="ToggleMessageRead" method="post"><input type="hidden" name="id" value="@message.Id" /><button class="button button-quiet" type="submit">Marquer comme @(message.IsRead ? "non lu" : "lu")</button></form>
+                <form asp-action="DeleteMessage" method="post" onsubmit="return confirm('Supprimer ce message ?');"><input type="hidden" name="id" value="@message.Id" /><button class="button button-danger" type="submit">Supprimer</button></form>
+            </div>
+        </article>
+    }
+</section>
+
+<section id="navigation" class="admin-section">
+    <div class="section-title"><div><span class="admin-kicker">NAVIGATION PUBLIQUE</span><h2>Menus du site</h2><p>Les éléments visibles ici composent le menu du site public.</p></div></div>
+    <div class="admin-card">
+        <h3>Ajouter un lien</h3>
+        <form asp-action="SaveNavigation" method="post" class="admin-form grid-form">
+            <label>Libellé<input name="label" required /></label><label>URL<input name="url" placeholder="/Gallery" required /></label>
+            <label>Ordre<input name="sortOrder" type="number" value="50" /></label>
+            <label class="check-label"><input name="isVisible" type="checkbox" value="true" checked /> Visible</label>
+            <label class="check-label"><input name="opensInNewTab" type="checkbox" value="true" /> Nouvel onglet</label>
+            <div class="wide"><button class="button button-primary" type="submit">Ajouter au menu</button></div>
+        </form>
+    </div>
+    @foreach (var item in Model.NavigationItems)
+    {
+        <div class="admin-card">
+            <form asp-action="SaveNavigation" method="post" class="admin-form grid-form">
+                <input type="hidden" name="id" value="@item.Id" />
+                <label>Libellé<input name="label" value="@item.Label" required /></label>
+                <label>URL<input name="url" value="@item.Url" required /></label>
+                <label>Ordre<input name="sortOrder" type="number" value="@item.SortOrder" /></label>
+                <label class="check-label"><input name="isVisible" type="checkbox" value="true" checked="@item.IsVisible" /> Visible</label>
+                <label class="check-label"><input name="opensInNewTab" type="checkbox" value="true" checked="@item.OpensInNewTab" /> Nouvel onglet</label>
+                <div class="wide"><button class="button button-primary" type="submit">Enregistrer</button></div>
+            </form>
+            <form asp-action="DeleteNavigation" method="post" class="inline-form"><input type="hidden" name="id" value="@item.Id" /><button class="button button-danger" type="submit">Supprimer</button></form>
+        </div>
+    }
+</section>
+
+<section id="settings" class="admin-section">
+    <div class="section-title"><div><span class="admin-kicker">CONFIGURATION</span><h2>Paramètres du site</h2><p>Paramètres généraux et référencement. Les clés sont utilisées dans les vues et services du site.</p></div></div>
+    <div class="admin-card">
+        <h3>Nouveau paramètre</h3>
+        <form asp-action="SaveSetting" method="post" class="admin-form grid-form">
+            <label>Clé<input name="key" placeholder="site.title" required /></label>
+            <label>Valeur<input name="value" required /></label>
+            <label class="wide">Description<input name="description" /></label>
+            <div class="wide"><button class="button button-primary" type="submit">Ajouter</button></div>
+        </form>
+    </div>
+    @foreach (var setting in Model.Settings)
+    {
+        <div class="admin-card">
+            <form asp-action="SaveSetting" method="post" class="admin-form grid-form">
+                <input type="hidden" name="id" value="@setting.Id" />
+                <label>Clé<input name="key" value="@setting.Key" required /></label>
+                <label>Valeur<input name="value" value="@setting.Value" required /></label>
+                <label class="wide">Description<input name="description" value="@setting.Description" /></label>
+                <div class="wide"><button class="button button-primary" type="submit">Enregistrer</button></div>
+            </form>
+            <form asp-action="DeleteSetting" method="post" class="inline-form"><input type="hidden" name="id" value="@setting.Id" /><button class="button button-danger" type="submit">Supprimer</button></form>
+        </div>
+    }
+</section>
+
+@if (User.IsInRole("Admin"))
+{
+<section id="users" class="admin-section">
+    <div class="section-title"><div><span class="admin-kicker">SÉCURITÉ</span><h2>Utilisateurs & rôles</h2><p>Créez des comptes Administrateur ou Éditeur. Un Éditeur ne peut pas gérer les comptes.</p></div></div>
+    <div class="admin-card">
+        <h3>Créer un utilisateur</h3>
+        <form asp-action="CreateUser" method="post" class="admin-form grid-form">
+            <label>Nom affiché<input name="displayName" required /></label>
+            <label>E-mail<input name="email" type="email" required /></label>
+            <label>Mot de passe<input name="password" type="password" minlength="12" required /></label>
+            <label>Rôle<select name="role"><option value="Editor">Éditeur</option><option value="Admin">Administrateur</option></select></label>
+            <div class="wide"><button class="button button-primary" type="submit">Créer le compte</button></div>
+        </form>
+        <p class="form-help">Le mot de passe doit comporter au moins 12 caractères avec majuscule, minuscule, chiffre et caractère spécial.</p>
+    </div>
+    @foreach (var user in Model.Users)
+    {
+        <div class="admin-card user-row">
+            <div><strong>@user.DisplayName</strong><span>@user.Email</span><small>@(user.IsActive ? "Compte actif" : "Compte désactivé")</small></div>
+            <form asp-action="SetUserActive" method="post"><input type="hidden" name="id" value="@user.Id" /><input type="hidden" name="isActive" value="@(!user.IsActive)" /><button class="button @(user.IsActive ? "button-danger" : "button-primary")" type="submit">@(user.IsActive ? "Désactiver" : "Activer")</button></form>
+        </div>
+    }
+</section>
+}

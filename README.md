@@ -5,14 +5,15 @@ Portfolio ASP.NET Core MVC .NET 9 pour Isabel Castadere. Direction artistique hy
 ## Stack
 - .NET 9 / ASP.NET Core MVC (Visual Studio 2022 17.14.42)
 - PostgreSQL 17, Entity Framework Core 9, Npgsql
+- ASP.NET Core Identity : authentification, rôles Administrateur et Éditeur
 - Docker / Docker Compose
 - GitHub Actions
 
 ## Structure
-- `src/IsabelCastadere.Web` : application MVC
+- `src/IsabelCastadere.Web` : application MVC, pages publiques et espace d’administration
 - `src/IsabelCastadere.Application` : contrats applicatifs
-- `src/IsabelCastadere.Domain` : entités métier
-- `src/IsabelCastadere.Infrastructure` : persistance PostgreSQL
+- `src/IsabelCastadere.Domain` : entités métier et CMS
+- `src/IsabelCastadere.Infrastructure` : PostgreSQL, Identity, migration et initialisation
 - `scripts` : scripts PowerShell pour PostgreSQL local de test
 
 ## Démarrage local avec Visual Studio 2022
@@ -27,73 +28,94 @@ Prérequis : Visual Studio 2022 17.14.42 avec la charge de travail ASP.NET, le S
 .\scripts\Start-Postgres-Test.ps1
 ```
 
-Le script :
-- crée un conteneur Docker PostgreSQL 17 nommé `isabelcastadere-postgres-test` ;
-- crée la base `isabelcastadere_test` et l'utilisateur `isabel` ;
-- publie le port `5433` uniquement sur `127.0.0.1` ;
-- génère un mot de passe aléatoire local ;
-- attend que PostgreSQL soit `healthy` ;
-- génère `src/IsabelCastadere.Web/appsettings.Development.json` avec la chaîne de connexion locale.
+Le script crée PostgreSQL 17, la base `isabelcastadere_test`, l'utilisateur local `isabel`, publie le port `5433` uniquement sur `127.0.0.1` et génère `src/IsabelCastadere.Web/appsettings.Development.json` (fichier ignoré par Git).
 
-La connexion locale est écrite uniquement dans ce fichier de configuration, ignoré par Git. Il ne doit jamais être ajouté au dépôt.
+### 2. Définir le premier compte administrateur
 
-Pour recréer entièrement la base (conteneur et données) :
+Le premier compte est créé automatiquement au démarrage si les deux variables d'environnement suivantes sont définies :
 
 ```powershell
-.\scripts\Start-Postgres-Test.ps1 -Reset
+$env:ADMIN_EMAIL = "admin@votre-domaine.fr"
+$env:ADMIN_PASSWORD = "Choisir-Un-Mot-De-Passe-Tres-Solide-2026!"
 ```
 
-Pour arrêter le conteneur tout en conservant les données :
+Mot de passe requis : 12 caractères minimum, avec majuscule, minuscule, chiffre et caractère spécial. Ces valeurs ne doivent jamais être écrites dans le dépôt, dans `appsettings.json` ou dans un fichier versionné.
 
-```powershell
-.\scripts\Stop-Postgres-Test.ps1
-```
+Pour que Visual Studio hérite de ces variables, démarrez Visual Studio depuis cette même fenêtre PowerShell ou définissez-les dans les variables d'environnement Windows puis redémarrez Visual Studio.
 
-Pour redémarrer, relance simplement `Start-Postgres-Test.ps1`.
+### 3. Lancer l'application
 
-### 2. Lancer l'application
+Ouvre `IsabelCastadere.sln`, définis `IsabelCastadere.Web` comme projet de démarrage et lance avec F5.
 
-Ouvre `IsabelCastadere.sln`, définis `IsabelCastadere.Web` comme projet de démarrage et sélectionne le profil `IsabelCastadere.Web` (Development), puis lance avec F5.
-
-ASP.NET Core charge automatiquement `appsettings.Development.json` lorsque `ASPNETCORE_ENVIRONMENT=Development`, comme défini dans `Properties/launchSettings.json`.
+Au démarrage, l'application applique les migrations EF Core disponibles et initialise les contenus par défaut (profil, blocs de texte, collections, menu et paramètres). Les contenus déjà existants ne sont pas écrasés.
 
 Vérifie le endpoint `/health` à l'adresse indiquée par Visual Studio.
 
+### 4. Ouvrir le back-office
+
+Accède à :
+
+```text
+https://localhost:7123/Admin/Account/Login
+```
+
+Utilise l'adresse et le mot de passe définis à l'étape 2. Le menu Administration est également proposé dans le site public lorsque l'utilisateur est connecté.
+
+## Fonctions du back-office
+
+L'espace `/Admin` permet de gérer :
+- **Textes & pages** : blocs de contenu identifiés par une page et une section ; création, modification, publication et suppression.
+- **Collections** : catégories du portfolio, descriptions, couvertures, ordre et publication.
+- **Photographies** : ajout, classement, texte alternatif, description, rattachement à une collection et publication.
+- **Bibliothèque d’images** : téléversement JPG, PNG et WebP (15 Mo maximum), copie du chemin et suppression.
+- **Profil artiste** : nom, signature, biographie, portrait, contact et réseaux sociaux.
+- **Messages de contact** : consultation, marquage lu/non lu et suppression.
+- **Menus du site** : libellés, URL, visibilité, ordre et ouverture dans un nouvel onglet.
+- **Paramètres** : titre, signature et description SEO, ainsi que des paramètres personnalisés.
+- **Utilisateurs & rôles** : création de comptes Administrateur/Éditeur et activation/désactivation des comptes (réservé aux Administrateurs).
+
+Les rôles sont les suivants :
+- **Administrateur** : accès à toutes les fonctions, y compris les comptes utilisateurs.
+- **Éditeur** : gestion des contenus, galeries, médias, profil, messages, navigation et paramètres ; pas de gestion des comptes.
+
+Les images téléversées depuis le back-office sont stockées dans `wwwroot/uploads` et sont accessibles publiquement par leur chemin `/uploads/...`. Les photos originales haute résolution et les archives privées doivent rester hors de `wwwroot`.
+
 ## Migrations EF Core
 
-Les migrations sont une étape explicite ; elles ne sont pas exécutées automatiquement au démarrage.
-
-Après avoir lancé PostgreSQL et créé `appsettings.Development.json`, ouvre un terminal PowerShell à la racine :
+La migration initiale du CMS est présente dans le dépôt et appliquée automatiquement au démarrage. Pour créer ensuite une nouvelle migration après une évolution du modèle :
 
 ```powershell
 $env:ASPNETCORE_ENVIRONMENT = "Development"
 dotnet tool install --global dotnet-ef --version 9.0.23
-dotnet ef migrations add InitialCreate --project src/IsabelCastadere.Infrastructure --startup-project src/IsabelCastadere.Web --output-dir Persistence/Migrations
-dotnet ef database update --project src/IsabelCastadere.Infrastructure --startup-project src/IsabelCastadere.Web
+dotnet ef migrations add NomDeLaMigration --project src/IsabelCastadere.Infrastructure --startup-project src/IsabelCastadere.Web --output-dir Persistence/Migrations
 ```
+
+La connexion de conception est lue depuis `appsettings.Development.json` ou `ConnectionStrings__DefaultConnection`.
 
 ## Docker Compose
 
-Pour exécuter l'application et PostgreSQL ensemble :
 1. Copier `.env.example` vers `.env`.
-2. Définir `POSTGRES_PASSWORD` dans `.env`.
+2. Définir `POSTGRES_PASSWORD`, `ADMIN_EMAIL` et `ADMIN_PASSWORD` dans le fichier local `.env`.
 3. Exécuter `docker compose up --build -d`.
 
 Dans Docker Compose, l'application contacte PostgreSQL par le nom de service `db`. Le script PowerShell de test utilise un conteneur séparé et le port local 5433.
 
 ## blitz.cloud
 
-Connecter ce dépôt à blitz.cloud, choisir le Dockerfile racine, configurer le port HTTP 8080, provisionner PostgreSQL et définir `DATABASE_URL` ou `ConnectionStrings__DefaultConnection` comme variable secrète. Configurer le health check sur `/health`. Le code adapte le port à la variable `PORT` lorsqu'elle est fournie.
+Connecter ce dépôt à blitz.cloud, choisir le Dockerfile racine, configurer le port HTTP 8080, provisionner PostgreSQL et définir les variables d'environnement :
+- `DATABASE_URL` ou `ConnectionStrings__DefaultConnection`
+- `ADMIN_EMAIL`
+- `ADMIN_PASSWORD`
 
-## Note de support
-
-.NET 9 est utilisé pour rester compatible avec Visual Studio 2022 17.14.42. Cette version est arrivée en fin de support Microsoft le 10 novembre 2026 ; prévoir une montée vers .NET 10 lorsque l'environnement Visual Studio le permettra.
+Les deux variables d'administration sont des secrets de déploiement. Configurer le health check sur `/health`. Le code adapte le port à la variable `PORT` lorsqu'elle est fournie.
 
 ## Avant mise en production
 - Remplacer les images de démonstration par les photographies dont Isabel détient les droits.
-- Confirmer biographie, adresse e-mail et réseaux sociaux.
-- Générer et appliquer la migration EF Core initiale.
-- Ajouter authentification et autorisations avant de développer/publier le back-office.
-- Configurer les sauvegardes PostgreSQL, domaine et HTTPS.
+- Confirmer la biographie, l'adresse e-mail et les réseaux sociaux.
+- Vérifier le compte administrateur initial et créer un second compte administrateur de secours.
+- Configurer les sauvegardes PostgreSQL, le stockage média persistant, le domaine et HTTPS.
+- Prévoir un stockage objet/CDN si la bibliothèque photo devient volumineuse.
+
+.NET 9 est conservé pour rester compatible avec Visual Studio 2022 17.14.42. Prévoir une montée de version lorsque l'environnement de développement le permettra.
 
 Ne jamais commiter de mots de passe, fichiers de configuration locaux ou chaînes de connexion de production.

@@ -1,3 +1,30 @@
-@{ ViewData["Title"] = "Galeries"; }
-<section class="page-intro"><p class="eyebrow dark">PORTFOLIO / SÉLECTION</p><h1>Les <em>galeries.</em></h1><p>Des fragments de lumière, des instants suspendus.</p></section>
-<section class="gallery-section gallery-page"><div class="collection-grid"><a class="collection-card landscape"><h3>Paysages</h3><b>Explorer ↗</b></a><a class="collection-card portrait"><h3>Portraits</h3><b>Explorer ↗</b></a><a class="collection-card nature"><h3>Nature</h3><b>Explorer ↗</b></a><a class="collection-card art"><h3>Regards artistiques</h3><b>Explorer ↗</b></a></div></section>
+@model IsabelCastadere.Web.Models.SitePageViewModel
+@{
+    ViewData["Title"] = "Galeries";
+    var selectedCollectionId = ViewBag.SelectedCollectionId as Guid?;
+}
+<section class="page-intro"><p class="eyebrow dark">PORTFOLIO / SÉLECTION</p><h1>@Model.Title("intro", "Les galeries.")</h1><p>@Model.Body("intro", "Des fragments de lumière, des instants suspendus.")</p></section>
+<section class="gallery-section gallery-page">
+    <div class="collection-grid">
+    @foreach (var collection in Model.Collections)
+    {
+        <a class="collection-card" asp-controller="Gallery" asp-action="Index" asp-route-collectionId="@collection.Id"
+           style="background-image:linear-gradient(0deg,#000b,transparent 65%),url('@(collection.CoverImagePath ?? "/images/collections/paysages.webp")')">
+            <h3>@collection.Name</h3><b>@(selectedCollectionId == collection.Id ? "Sélection active" : "Explorer ↗")</b>
+        </a>
+    }
+    </div>
+    @if (selectedCollectionId.HasValue)
+    {
+        <p class="gallery-filter"><a asp-action="Index">← Toutes les collections</a></p>
+    }
+    @if (Model.Photographies.Count > 0)
+    {
+        <div class="photography-grid">
+        @foreach (var photo in Model.Photographies)
+        {
+            <figure class="photography-item"><img src="@photo.ImagePath" alt="@photo.AltText" loading="lazy" /><figcaption><strong>@photo.Title</strong>@if (!string.IsNullOrWhiteSpace(photo.Description)) { <span>@photo.Description</span> }</figcaption></figure>
+        }
+        </div>
+    }
+</section>

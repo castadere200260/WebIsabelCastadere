@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Administration — Isabel Castadere</title>
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+</head>
+<body class="admin-body">
+<div class="admin-shell">
+    <aside class="admin-sidebar">
+        <a class="admin-brand" href="/">ISABEL <span>CASTADERE</span><small>ADMINISTRATION</small></a>
+        <nav class="admin-nav">
+            <a href="#overview">Tableau de bord</a>
+            <a href="#content">Textes & pages</a>
+            <a href="#collections">Collections</a>
+            <a href="#photographies">Photographies</a>
+            <a href="#media">Bibliothèque d’images</a>
+            <a href="#profile">Profil artiste</a>
+            <a href="#messages">Messages de contact</a>
+            <a href="#navigation">Menus du site</a>
+            <a href="#settings">Paramètres</a>
+            @if (User.IsInRole("Admin")) { <a href="#users">Utilisateurs & rôles</a> }
+        </nav>
+        <a class="admin-back-link" href="/">← Voir le site public</a>
+    </aside>
+    <main class="admin-main">
+        <header class="admin-topbar">
+            <div><span class="admin-kicker">ESPACE PRIVÉ</span><strong>Gestion du site</strong></div>
+            <div class="admin-user">
+                <span>@User.Identity?.Name</span>
+                <form asp-area="Admin" asp-controller="Account" asp-action="Logout" method="post">
+                    <button class="button button-quiet" type="submit">Déconnexion</button>
+                </form>
+            </div>
+        </header>
+        @if (TempData["StatusMessage"] is string status) { <div class="admin-alert success">@status</div> }
+        @if (TempData["ErrorMessage"] is string error) { <div class="admin-alert error">@error</div> }
+        @RenderBody()
+    </main>
+</div>
+@RenderSection("Scripts", required: false)
+</body>
+</html>
