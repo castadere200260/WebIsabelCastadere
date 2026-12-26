@@ -119,6 +119,9 @@ public sealed class PortfolioDbContext(DbContextOptions<PortfolioDbContext> opti
             e.Property(x => x.ImagePath).HasMaxLength(500);
             e.Property(x => x.AltText).HasMaxLength(300);
             e.Property(x => x.Location).HasMaxLength(180);
+            e.Property(x => x.WebsiteUrl).HasMaxLength(500);
+            e.Property(x => x.FacebookUrl).HasMaxLength(500);
+            e.Property(x => x.InstagramUrl).HasMaxLength(500);
         });
     }
 }

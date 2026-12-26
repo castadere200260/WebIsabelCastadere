@@ -14,6 +14,9 @@ public sealed class NewsEvent
     public string? ImagePath { get; set; }
     public string? AltText { get; set; }
     public string? Location { get; set; }
+    public string? WebsiteUrl { get; set; }
+    public string? FacebookUrl { get; set; }
+    public string? InstagramUrl { get; set; }
     public DateTimeOffset? StartsAt { get; set; }
     public DateTimeOffset? EndsAt { get; set; }
     public bool IsPublished { get; set; }

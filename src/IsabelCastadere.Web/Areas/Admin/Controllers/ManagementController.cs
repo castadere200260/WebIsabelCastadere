@@ -280,6 +280,9 @@ public sealed class ManagementController(
         Guid? mediaAssetId,
         bool removeImage,
         string? location,
+        string? websiteUrl,
+        string? facebookUrl,
+        string? instagramUrl,
         DateTimeOffset? startsAt,
         DateTimeOffset? endsAt,
         bool isPublished,
@@ -293,6 +296,14 @@ public sealed class ManagementController(
         {
             TempData["ErrorMessage"] = "Vérifiez le titre, le type, le résumé et le contenu de la publication.";
             return RedirectToAction(nameof(NewsEvents));
+        }
+
+        if (!TryNormalizeExternalUrl(websiteUrl, out var normalizedWebsiteUrl) ||
+            !TryNormalizeExternalUrl(facebookUrl, out var normalizedFacebookUrl) ||
+            !TryNormalizeExternalUrl(instagramUrl, out var normalizedInstagramUrl))
+        {
+            TempData["ErrorMessage"] = "Les liens doivent être des adresses web complètes commençant par http:// ou https://.";
+            return RedirectToAction(nameof(EditNewsEvent), new { id });
         }
 
         if (startsAt.HasValue && endsAt.HasValue && endsAt.Value < startsAt.Value)
@@ -339,6 +350,9 @@ public sealed class ManagementController(
         item.Summary = summary?.Trim();
         item.Body = body.Trim();
         item.Location = location?.Trim();
+        item.WebsiteUrl = normalizedWebsiteUrl;
+        item.FacebookUrl = normalizedFacebookUrl;
+        item.InstagramUrl = normalizedInstagramUrl;
         item.StartsAt = startsAt?.ToUniversalTime();
         item.EndsAt = endsAt?.ToUniversalTime();
         item.SortOrder = sortOrder;
@@ -946,6 +960,25 @@ public sealed class ManagementController(
     {
         TempData["StatusMessage"] = message;
         return RedirectToAction(GetPageAction(section));
+    }
+
+    private static bool TryNormalizeExternalUrl(string? value, out string? normalized)
+    {
+        normalized = null;
+        if (string.IsNullOrWhiteSpace(value))
+            return true;
+
+        var candidate = value.Trim();
+        if (candidate.Length > 500 ||
+            !Uri.TryCreate(candidate, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) ||
+            string.IsNullOrWhiteSpace(uri.Host))
+        {
+            return false;
+        }
+
+        normalized = uri.AbsoluteUri;
+        return true;
     }
 
     private static bool IsSafeLocalPath(string? value) =>

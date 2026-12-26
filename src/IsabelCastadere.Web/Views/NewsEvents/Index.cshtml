@@ -65,6 +65,25 @@
                         {
                             <span class="news-event-location">⌖ @item.Location</span>
                         }
+                        @if (!string.IsNullOrWhiteSpace(item.WebsiteUrl) ||
+                             !string.IsNullOrWhiteSpace(item.FacebookUrl) ||
+                             !string.IsNullOrWhiteSpace(item.InstagramUrl))
+                        {
+                            <nav class="news-event-card-links" aria-label="Liens associés">
+                                @if (!string.IsNullOrWhiteSpace(item.WebsiteUrl))
+                                {
+                                    <a href="@item.WebsiteUrl" target="_blank" rel="noopener noreferrer">Site web ↗</a>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(item.FacebookUrl))
+                                {
+                                    <a href="@item.FacebookUrl" target="_blank" rel="noopener noreferrer">Facebook ↗</a>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(item.InstagramUrl))
+                                {
+                                    <a href="@item.InstagramUrl" target="_blank" rel="noopener noreferrer">Instagram ↗</a>
+                                }
+                            </nav>
+                        }
                         <a class="news-event-read-link" asp-controller="NewsEvents" asp-action="Details" asp-route-slug="@item.Slug">Lire la suite ↗</a>
                     </div>
                 </article>

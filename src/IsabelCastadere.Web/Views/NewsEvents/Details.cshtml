@@ -26,6 +26,25 @@
         <p class="news-event-detail-summary">@item.Summary</p>
     }
     <div class="news-event-detail-body">@item.Body</div>
+    @if (!string.IsNullOrWhiteSpace(item.WebsiteUrl) ||
+         !string.IsNullOrWhiteSpace(item.FacebookUrl) ||
+         !string.IsNullOrWhiteSpace(item.InstagramUrl))
+    {
+        <nav class="news-event-external-links" aria-label="Liens associés à cette publication">
+            @if (!string.IsNullOrWhiteSpace(item.WebsiteUrl))
+            {
+                <a href="@item.WebsiteUrl" target="_blank" rel="noopener noreferrer">Site web <span aria-hidden="true">↗</span></a>
+            }
+            @if (!string.IsNullOrWhiteSpace(item.FacebookUrl))
+            {
+                <a href="@item.FacebookUrl" target="_blank" rel="noopener noreferrer">Facebook <span aria-hidden="true">↗</span></a>
+            }
+            @if (!string.IsNullOrWhiteSpace(item.InstagramUrl))
+            {
+                <a href="@item.InstagramUrl" target="_blank" rel="noopener noreferrer">Instagram <span aria-hidden="true">↗</span></a>
+            }
+        </nav>
+    }
     <footer class="news-event-detail-footer">
         <a asp-controller="NewsEvents" asp-action="Index">← Retour aux nouvelles et événements</a>
         @if (!string.IsNullOrWhiteSpace(Model.Profile?.ContactEmail))

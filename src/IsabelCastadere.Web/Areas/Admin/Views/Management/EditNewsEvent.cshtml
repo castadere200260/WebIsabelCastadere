@@ -95,6 +95,22 @@
                 }
             </section>
             <section class="admin-card">
+                <h2>Liens associés</h2>
+                <p class="form-help">Ajoutez les adresses utiles pour cette publication : site officiel, page Facebook ou compte Instagram. Les liens apparaîtront sur la page publique.</p>
+                <label class="page-field">
+                    <span>Site web</span>
+                    <input type="url" name="websiteUrl" value="@item.WebsiteUrl" maxlength="500" inputmode="url" autocomplete="url" placeholder="https://www.exemple.fr" />
+                </label>
+                <label class="page-field">
+                    <span>Facebook</span>
+                    <input type="url" name="facebookUrl" value="@item.FacebookUrl" maxlength="500" inputmode="url" placeholder="https://www.facebook.com/..." />
+                </label>
+                <label class="page-field">
+                    <span>Instagram</span>
+                    <input type="url" name="instagramUrl" value="@item.InstagramUrl" maxlength="500" inputmode="url" placeholder="https://www.instagram.com/..." />
+                </label>
+            </section>
+            <section class="admin-card">
                 <h2>Date et lieu</h2>
                 <label class="page-field">
                     <span>Date et heure de début (facultatif)</span>
