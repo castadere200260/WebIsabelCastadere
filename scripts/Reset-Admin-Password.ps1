@@ -19,7 +19,7 @@ if ([string]::IsNullOrWhiteSpace($AdminEmail)) {
 }
 
 function ConvertFrom-SecureInput {
-    param([Security.SecureString]$Value)
+    param([System.Security.SecureString]$Value)
     $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($Value)
     try {
         return [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer)
