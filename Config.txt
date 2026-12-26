@@ -1,0 +1,8 @@
+
+
+.\scripts\Start-Postgres-Test.ps1
+ou
+.\scripts\Start-Postgres-Test.ps1 -Reset
+
+
+.\scripts\Stop-Postgres-Test.ps1
