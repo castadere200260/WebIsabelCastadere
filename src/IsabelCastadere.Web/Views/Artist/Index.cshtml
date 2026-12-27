@@ -5,8 +5,16 @@
     var portrait = !string.IsNullOrWhiteSpace(Model.Profile?.PortraitPath)
         ? Model.Profile.PortraitPath
         : Model.Image("intro", "/images/artist/isabel-portrait.webp");
+    var introductionText = Model.Body("intro", string.Empty);
 }
-<section class="page-intro"><p class="eyebrow dark">RENCONTRE</p><h1>@Model.Title("intro", "Une histoire de regard.")</h1><p>@Model.Body("intro", Model.Profile?.Tagline ?? "Photographie · Art · Émotion")</p></section>
+<section class="page-intro">
+    <p class="eyebrow dark">RENCONTRE</p>
+    <h1>@Model.Title("intro", "Une histoire de regard.")</h1>
+    @if (!string.IsNullOrWhiteSpace(introductionText))
+    {
+        <p>@introductionText</p>
+    }
+</section>
 <section class="artist-preview artist-page">
     <div class="artist-photo" style="background-image:url('@portrait')"></div>
     <div class="artist-copy"><p class="eyebrow dark">@displayName</p><h2>@(Model.Profile?.Tagline ?? "Photographie & sensibilité.")</h2>
