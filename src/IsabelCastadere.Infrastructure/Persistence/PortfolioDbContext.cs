@@ -18,6 +18,7 @@ public sealed class PortfolioDbContext(DbContextOptions<PortfolioDbContext> opti
     public DbSet<SiteSetting> SiteSettings => Set<SiteSetting>();
     public DbSet<MediaAsset> MediaAssets => Set<MediaAsset>();
     public DbSet<NewsEvent> NewsEvents => Set<NewsEvent>();
+    public DbSet<NewsEventImage> NewsEventImages => Set<NewsEventImage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -122,6 +123,16 @@ public sealed class PortfolioDbContext(DbContextOptions<PortfolioDbContext> opti
             e.Property(x => x.WebsiteUrl).HasMaxLength(500);
             e.Property(x => x.FacebookUrl).HasMaxLength(500);
             e.Property(x => x.InstagramUrl).HasMaxLength(500);
+        });
+
+        modelBuilder.Entity<NewsEventImage>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.NewsEventId, x.SortOrder });
+            e.Property(x => x.ImagePath).HasMaxLength(500).IsRequired();
+            e.Property(x => x.AltText).HasMaxLength(300);
+            e.HasOne(x => x.NewsEvent).WithMany(x => x.Images)
+                .HasForeignKey(x => x.NewsEventId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }
