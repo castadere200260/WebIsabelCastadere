@@ -15,7 +15,9 @@ public sealed class NewsEventsController(PortfolioDbContext db) : Controller
         if (filter is not ("" or "news" or "event"))
             filter = string.Empty;
 
-        var query = db.NewsEvents.AsNoTracking().Where(x => x.IsPublished);
+        var query = db.NewsEvents.AsNoTracking()
+            .Include(x => x.Images)
+            .Where(x => x.IsPublished);
         if (!string.IsNullOrEmpty(filter))
             query = query.Where(x => x.Kind == filter);
 
@@ -43,6 +45,7 @@ public sealed class NewsEventsController(PortfolioDbContext db) : Controller
             return NotFound();
 
         var item = await db.NewsEvents.AsNoTracking()
+            .Include(x => x.Images)
             .FirstOrDefaultAsync(x => x.Slug == slug && x.IsPublished, cancellationToken);
 
         if (item is null)
