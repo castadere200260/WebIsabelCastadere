@@ -3,7 +3,13 @@
     ViewData["Title"] = "Contact";
     var introImage = Model.Image("intro", string.Empty);
     var artistName = Model.Profile?.DisplayName ?? "Isabel Castadere";
-    const string contactEmail = "isabel.castadere@orange.fr";
+    var contactEmail = Model.Profile?.ContactEmail?.Trim();
+    if (string.IsNullOrWhiteSpace(contactEmail))
+        contactEmail = "isabel.castadere@orange.fr";
+    var contactPhone = Model.Profile?.ContactPhone?.Trim();
+    var contactPhoneHref = string.IsNullOrWhiteSpace(contactPhone)
+        ? null
+        : $"tel:{Uri.EscapeDataString(contactPhone)}";
 }
 <section class="page-intro contact-intro">
     <p class="eyebrow dark">PRENONS CONTACT</p>
@@ -25,6 +31,14 @@
             @contactEmail
             <span aria-hidden="true">↗</span>
         </a>
+        @if (!string.IsNullOrWhiteSpace(contactPhone))
+        {
+            <a class="contact-email contact-phone" href="@contactPhoneHref">
+                <span>Téléphone</span>
+                @contactPhone
+                <span aria-hidden="true">↗</span>
+            </a>
+        }
 
         <div class="contact-qr-card">
             <div class="contact-qr-heading">
