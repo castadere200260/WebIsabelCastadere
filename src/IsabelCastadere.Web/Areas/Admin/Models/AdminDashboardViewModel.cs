@@ -15,6 +15,7 @@ public sealed class AdminDashboardViewModel
     public List<ContentBlock> ContentBlocks { get; init; } = [];
     public List<Collection> Collections { get; init; } = [];
     public Dictionary<Guid, int> PhotographyCounts { get; init; } = [];
+    public Dictionary<Guid, string?> CollectionCoverPreviews { get; init; } = [];
     public Collection? SelectedCollection { get; init; }
     public List<Photography> Photographies { get; init; } = [];
     public List<ContactMessage> Messages { get; init; } = [];
