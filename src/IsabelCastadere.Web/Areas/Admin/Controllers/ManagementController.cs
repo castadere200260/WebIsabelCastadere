@@ -143,7 +143,32 @@ public sealed class ManagementController(
     {
         ViewData["Title"] = "Collections";
         ViewData["AdminPage"] = "Collections";
-        return View(await LoadPageModelAsync("collections", cancellationToken));
+
+        var collections = await db.Collections.AsNoTracking()
+            .OrderBy(x => x.SortOrder)
+            .ToListAsync(cancellationToken);
+        var photographs = await db.Photographies.AsNoTracking()
+            .Where(x => x.CollectionId.HasValue)
+            .OrderBy(x => x.SortOrder)
+            .ThenByDescending(x => x.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+        var coverPreviews = collections.ToDictionary(
+            collection => collection.Id,
+            collection =>
+                photographs.FirstOrDefault(photo =>
+                    photo.CollectionId == collection.Id &&
+                    photo.ImagePath == collection.CoverImagePath)?.ImagePath
+                ?? photographs.FirstOrDefault(photo => photo.CollectionId == collection.Id)?.ImagePath);
+
+        return View(new AdminDashboardViewModel
+        {
+            Collections = collections,
+            PhotographyCounts = photographs
+                .GroupBy(photo => photo.CollectionId!.Value)
+                .ToDictionary(group => group.Key, group => group.Count()),
+            CollectionCoverPreviews = coverPreviews
+        });
     }
 
     [HttpGet]
@@ -473,12 +498,10 @@ public sealed class ManagementController(
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveCollection(Guid? id, string name, string? description,
-        string? coverImagePath, bool isPublished, int sortOrder, CancellationToken cancellationToken)
+        bool isPublished, int sortOrder, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(name) || name.Length > 160 || (description?.Length ?? 0) > 2000)
             return Fail("Le nom de la collection est obligatoire et sa description est limitée à 2 000 caractères.", "collections");
-        if (!IsSafeLocalPath(coverImagePath))
-            return Fail("La couverture doit utiliser un chemin local du site.", "collections");
 
         var item = id.HasValue
             ? await db.Collections.FirstOrDefaultAsync(x => x.Id == id.Value, cancellationToken)
@@ -487,13 +510,49 @@ public sealed class ManagementController(
         item.Name = name.Trim();
         item.Slug = await UniqueSlugAsync(Slugify(name), item.Id, cancellationToken);
         item.Description = description?.Trim();
-        item.CoverImagePath = string.IsNullOrWhiteSpace(coverImagePath) ? null : coverImagePath.Trim();
         item.IsPublished = isPublished;
         item.SortOrder = sortOrder;
         if (!id.HasValue) db.Collections.Add(item);
         await db.SaveChangesAsync(cancellationToken);
-        TempData["StatusMessage"] = "Collection enregistrée. Vous pouvez maintenant y ajouter des photographies.";
+        TempData["StatusMessage"] = "Collection enregistrée. Vous pouvez maintenant choisir sa couverture parmi ses photographies.";
         return RedirectToAction(nameof(CollectionDetail), new { id = item.Id });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveCollectionCover(
+        Guid id,
+        Guid coverPhotographyId,
+        CancellationToken cancellationToken)
+    {
+        var collection = await db.Collections.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+        if (collection is null)
+            return NotFound();
+
+        if (coverPhotographyId == Guid.Empty)
+        {
+            collection.CoverImagePath = null;
+        }
+        else
+        {
+            var photograph = await db.Photographies.FirstOrDefaultAsync(
+                x => x.Id == coverPhotographyId && x.CollectionId == id,
+                cancellationToken);
+
+            if (photograph is null)
+            {
+                TempData["ErrorMessage"] = "La photo sélectionnée n’appartient pas à cette collection.";
+                return RedirectToAction(nameof(CollectionDetail), new { id });
+            }
+
+            collection.CoverImagePath = photograph.ImagePath;
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        TempData["StatusMessage"] = collection.CoverImagePath is null
+            ? "La couverture de la collection a été retirée."
+            : "La nouvelle couverture de la collection est enregistrée.";
+        return RedirectToAction(nameof(CollectionDetail), new { id });
     }
 
     [HttpPost]
