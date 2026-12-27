@@ -2,7 +2,9 @@
 @{
     var item = Model.Item;
     var isNew = item.Id == Guid.Empty;
-    var selectedMedia = Model.MediaAssets.FirstOrDefault(x => x.RelativePath == item.ImagePath);
+    var selectedImagePaths = item.Images
+        .Select(x => x.ImagePath)
+        .ToHashSet(StringComparer.OrdinalIgnoreCase);
     ViewData["Title"] = isNew ? "Nouvelle publication" : "Modifier une publication";
 }
 <section class="admin-page-section news-event-editor">
@@ -43,34 +45,72 @@
                 </label>
             </section>
 
-            <section class="admin-card">
-                <h2>Image de présentation</h2>
-                <p class="form-help">Choisissez une image déjà importée dans la médiathèque. Pour ajouter un nouveau fichier, ouvrez d’abord la Médiathèque.</p>
-                <div class="news-event-image-preview" id="news-event-image-preview">
-                    @if (!string.IsNullOrWhiteSpace(item.ImagePath))
+            <section class="admin-card news-event-images-card">
+                <h2>Images de la publication</h2>
+                <p class="form-help">Sélectionnez plusieurs images déjà importées dans la médiathèque. Elles seront toutes affichées dans la publication, dans l’ordre de sélection de la liste.</p>
+
+                <div class="news-event-selected-heading">
+                    <strong>Aperçu des images choisies</strong>
+                    <span id="news-event-selected-count">@item.Images.Count image(s)</span>
+                </div>
+                <div class="news-event-selected-images" id="news-event-selected-images" aria-live="polite">
+                    @if (item.Images.Count > 0)
                     {
-                        <img src="@item.ImagePath" alt="@item.AltText" />
+                        @foreach (var image in item.Images.OrderBy(x => x.SortOrder))
+                        {
+                            <div class="news-event-selected-image">
+                                <img src="@image.ImagePath" alt="@image.AltText" />
+                                <span>@System.IO.Path.GetFileName(image.ImagePath)</span>
+                            </div>
+                        }
+                    }
+                    else if (!string.IsNullOrWhiteSpace(item.ImagePath))
+                    {
+                        <div class="news-event-selected-image">
+                            <img src="@item.ImagePath" alt="@item.AltText" />
+                            <span>Image actuelle</span>
+                        </div>
                     }
                     else
                     {
                         <div class="page-image-empty">Aucune image sélectionnée</div>
                     }
                 </div>
-                <label class="page-field">
-                    <span>Image de la médiathèque</span>
-                    <select name="mediaAssetId" id="news-event-media">
-                        <option value="">Conserver l’image actuelle</option>
+
+                <div class="news-event-media-library-heading">
+                    <strong>Choisir dans la médiathèque</strong>
+                    <span>Jusqu’à 20 images par publication</span>
+                </div>
+                @if (Model.MediaAssets.Count > 0)
+                {
+                    <div class="news-event-media-grid" id="news-event-media-grid">
                         @foreach (var media in Model.MediaAssets)
                         {
-                            <option value="@media.Id" data-image-url="@media.RelativePath" selected="@(selectedMedia?.Id == media.Id)">@media.FileName</option>
+                            var isSelected = selectedImagePaths.Contains(media.RelativePath) ||
+                                (item.Images.Count == 0 && string.Equals(item.ImagePath, media.RelativePath, StringComparison.OrdinalIgnoreCase));
+                            <label class="news-event-media-choice @(isSelected ? "is-selected" : "")">
+                                <input type="checkbox"
+                                       name="mediaAssetIds"
+                                       value="@media.Id"
+                                       data-image-url="@media.RelativePath"
+                                       data-image-name="@media.FileName"
+                                       data-image-alt="@media.AltText"
+                                       checked="@isSelected" />
+                                <img src="@media.RelativePath" alt="@media.AltText" loading="lazy" />
+                                <span>@media.FileName</span>
+                            </label>
                         }
-                    </select>
-                </label>
-                @if (Model.MediaAssets.Count == 0)
-                {
-                    <a class="page-media-link" asp-action="Media">Ouvrir la médiathèque pour importer une image →</a>
+                    </div>
                 }
-                <label class="page-remove-image"><input type="checkbox" name="removeImage" value="true" /> Retirer l’image actuelle</label>
+                else
+                {
+                    <a class="page-media-link" asp-action="Media">Ouvrir la médiathèque pour importer des images →</a>
+                }
+
+                <label class="page-remove-image">
+                    <input type="checkbox" name="removeImages" value="true" id="news-event-remove-images" />
+                    Retirer toutes les images de cette publication
+                </label>
             </section>
         </div>
 
@@ -131,24 +171,55 @@
 @section Scripts {
 <script>
 (() => {
-    const select = document.getElementById("news-event-media");
-    const preview = document.getElementById("news-event-image-preview");
-    const remove = document.querySelector('input[name="removeImage"]');
-    if (!select || !preview) return;
-    select.addEventListener("change", () => {
-        const imagePath = select.options[select.selectedIndex]?.dataset?.imageUrl;
-        if (remove) remove.checked = false;
-        if (imagePath) {
-            preview.innerHTML = '<img alt="Aperçu de l’image sélectionnée" />';
-            preview.querySelector("img").src = imagePath;
+    const grid = document.getElementById("news-event-media-grid");
+    const preview = document.getElementById("news-event-selected-images");
+    const count = document.getElementById("news-event-selected-count");
+    const remove = document.getElementById("news-event-remove-images");
+    if (!grid || !preview || !count) return;
+
+    const choices = Array.from(grid.querySelectorAll('input[name="mediaAssetIds"]'));
+
+    const updatePreview = () => {
+        const selected = choices.filter(choice => choice.checked);
+        preview.replaceChildren();
+
+        if (selected.length === 0) {
+            const empty = document.createElement("div");
+            empty.className = "page-image-empty";
+            empty.textContent = remove?.checked
+                ? "Les images seront retirées à l’enregistrement."
+                : "Aucune nouvelle sélection. Les images actuelles seront conservées.";
+            preview.appendChild(empty);
+        } else {
+            selected.forEach(choice => {
+                const card = document.createElement("div");
+                card.className = "news-event-selected-image";
+                const image = document.createElement("img");
+                image.src = choice.dataset.imageUrl || "";
+                image.alt = choice.dataset.imageAlt || "";
+                const label = document.createElement("span");
+                label.textContent = choice.dataset.imageName || "Image sélectionnée";
+                card.append(image, label);
+                preview.appendChild(card);
+            });
         }
-    });
-    if (remove) remove.addEventListener("change", () => {
-        if (remove.checked) {
-            select.value = "";
-            preview.innerHTML = '<div class="page-image-empty">Aucune image après enregistrement</div>';
-        }
-    });
+
+        count.textContent = selected.length + " image(s) sélectionnée(s)";
+        choices.forEach(choice => choice.closest(".news-event-media-choice")
+            ?.classList.toggle("is-selected", choice.checked));
+    };
+
+    choices.forEach(choice => choice.addEventListener("change", () => {
+        if (choice.checked && remove) remove.checked = false;
+        updatePreview();
+    }));
+
+    if (remove) {
+        remove.addEventListener("change", () => {
+            if (remove.checked) choices.forEach(choice => { choice.checked = false; });
+            updatePreview();
+        });
+    }
 })();
 </script>
 }
