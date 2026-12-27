@@ -1,21 +1,138 @@
 @model AdminDashboardViewModel
 @{
     ViewData["Title"] = "Paramètres";
+
+    var settingsDefinitions = new[]
+    {
+        new
+        {
+            Key = "site.title",
+            Title = "Nom du site",
+            Description = "Nom affiché dans l’en-tête, le pied de page et le titre de l’onglet du navigateur.",
+            Placeholder = "Isabel Castadere"
+        },
+        new
+        {
+            Key = "site.tagline",
+            Title = "Signature du site",
+            Description = "Courte signature affichée dans le pied de page.",
+            Placeholder = "Photographie · Art · Émotion"
+        },
+        new
+        {
+            Key = "seo.description",
+            Title = "Description pour les moteurs de recherche",
+            Description = "Texte placé dans la balise meta description des pages du site.",
+            Placeholder = "Isabel Castadere — Photographie, art et émotion."
+        }
+    };
+
+    var settingsByKey = Model.Settings.ToDictionary(x => x.Key, StringComparer.OrdinalIgnoreCase);
+    var knownKeys = settingsDefinitions.Select(x => x.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    var additionalSettings = Model.Settings
+        .Where(x => !knownKeys.Contains(x.Key))
+        .OrderBy(x => x.Key)
+        .ToList();
 }
 <section class="admin-section admin-page-section">
-    <div class="section-title"><div><span class="admin-kicker">CONFIGURATION</span><h1>Paramètres du site</h1><p>Paramètres généraux et référencement. Les clés sont utilisées dans les vues et services du site.</p></div></div>
-    <div class="admin-card">
-        <h3>Nouveau paramètre</h3>
+    <div class="section-title">
+        <div>
+            <span class="admin-kicker">CONFIGURATION</span>
+            <h1>Paramètres du site</h1>
+            <p>Réglez ici l’identité générale du site et son référencement.</p>
+        </div>
+    </div>
+
+    <section class="admin-card">
+        <span class="admin-kicker">IDENTITÉ DU SITE</span>
+        <h2>Nom et signature</h2>
+        <p>Ces deux informations sont communes à l’ensemble du site.</p>
+
+        @foreach (var definition in settingsDefinitions.Take(2))
+        {
+            settingsByKey.TryGetValue(definition.Key, out var setting);
+            <form asp-action="SaveSetting" method="post" class="admin-form grid-form">
+                @if (setting is not null)
+                {
+                    <input type="hidden" name="id" value="@setting.Id" />
+                }
+                <input type="hidden" name="key" value="@definition.Key" />
+                <input type="hidden" name="description" value="@(setting?.Description ?? definition.Description)" />
+                <div class="wide">
+                    <label>
+                        <strong>@definition.Title</strong>
+                        <span>@definition.Description</span>
+                        <input name="value"
+                               value="@setting?.Value"
+                               placeholder="@definition.Placeholder"
+                               maxlength="500"
+                               required />
+                    </label>
+                    @if (setting is null)
+                    {
+                        <small>La valeur par défaut du site est actuellement utilisée. Enregistrez pour définir une valeur personnalisée.</small>
+                    }
+                </div>
+                <div class="wide">
+                    <button class="button button-primary" type="submit">Enregistrer</button>
+                </div>
+            </form>
+        }
+    </section>
+
+    <section class="admin-card">
+        <span class="admin-kicker">RÉFÉRENCEMENT</span>
+        <h2>Description du site</h2>
+        @foreach (var definition in settingsDefinitions.Skip(2))
+        {
+            settingsByKey.TryGetValue(definition.Key, out var setting);
+            <form asp-action="SaveSetting" method="post" class="admin-form">
+                @if (setting is not null)
+                {
+                    <input type="hidden" name="id" value="@setting.Id" />
+                }
+                <input type="hidden" name="key" value="@definition.Key" />
+                <input type="hidden" name="description" value="@(setting?.Description ?? definition.Description)" />
+                <label class="wide">
+                    <strong>@definition.Title</strong>
+                    <span>@definition.Description</span>
+                    <textarea name="value" rows="3" maxlength="1000" placeholder="@definition.Placeholder" required>@setting?.Value</textarea>
+                </label>
+                @if (setting is null)
+                {
+                    <small>La description par défaut est actuellement utilisée. Enregistrez pour définir une valeur personnalisée.</small>
+                }
+                <div>
+                    <button class="button button-primary" type="submit">Enregistrer la description SEO</button>
+                </div>
+            </form>
+        }
+    </section>
+
+    <section class="admin-card">
+        <span class="admin-kicker">AUTRES RUBRIQUES</span>
+        <h2>Où gérer les autres informations ?</h2>
+        <p><strong>Coordonnées et réseaux sociaux :</strong> menu « Profil artiste ».</p>
+        <p><strong>Liens du menu public :</strong> menu « Menus du site ».</p>
+        <p><strong>Textes et images des pages :</strong> menu « Pages du site ».</p>
+    </section>
+
+    <section class="admin-card">
+        <span class="admin-kicker">AVANCÉ</span>
+        <h2>Paramètres complémentaires</h2>
+        <p>Cette rubrique conserve les paramètres personnalisés. Une clé complémentaire n’a d’effet que si le code du site l’utilise.</p>
+
         <form asp-action="SaveSetting" method="post" class="admin-form grid-form">
-            <label>Clé<input name="key" placeholder="site.title" required /></label>
+            <label>Clé<input name="key" placeholder="exemple.cle" required /></label>
             <label>Valeur<input name="value" required /></label>
             <label class="wide">Description<input name="description" /></label>
-            <div class="wide"><button class="button button-primary" type="submit">Ajouter</button></div>
+            <div class="wide"><button class="button button-primary" type="submit">Ajouter un paramètre</button></div>
         </form>
-    </div>
-    @foreach (var setting in Model.Settings)
+    </section>
+
+    @foreach (var setting in additionalSettings)
     {
-        <div class="admin-card">
+        <section class="admin-card">
             <form asp-action="SaveSetting" method="post" class="admin-form grid-form">
                 <input type="hidden" name="id" value="@setting.Id" />
                 <label>Clé<input name="key" value="@setting.Key" required /></label>
@@ -23,7 +140,10 @@
                 <label class="wide">Description<input name="description" value="@setting.Description" /></label>
                 <div class="wide"><button class="button button-primary" type="submit">Enregistrer</button></div>
             </form>
-            <form asp-action="DeleteSetting" method="post" class="inline-form"><input type="hidden" name="id" value="@setting.Id" /><button class="button button-danger" type="submit">Supprimer</button></form>
-        </div>
+            <form asp-action="DeleteSetting" method="post" class="inline-form">
+                <input type="hidden" name="id" value="@setting.Id" />
+                <button class="button button-danger" type="submit">Supprimer</button>
+            </form>
+        </section>
     }
 </section>
