@@ -16,12 +16,17 @@
         @foreach (var collection in Model.Collections)
         {
             var photoCount = Model.PhotographyCounts.GetValueOrDefault(collection.Id);
-            var cover = string.IsNullOrWhiteSpace(collection.CoverImagePath)
-                ? "/images/collections/paysages.webp"
-                : collection.CoverImagePath;
+            var cover = Model.CollectionCoverPreviews.GetValueOrDefault(collection.Id);
             <article class="collection-admin-card">
                 <a class="collection-admin-cover" asp-action="CollectionDetail" asp-route-id="@collection.Id">
-                    <img src="@cover" alt="" loading="lazy" />
+                    @if (!string.IsNullOrWhiteSpace(cover))
+                    {
+                        <img src="@cover" alt="" loading="lazy" />
+                    }
+                    else
+                    {
+                        <span class="collection-admin-no-cover">Aucune couverture</span>
+                    }
                     <span class="collection-photo-count">@photoCount photo(s)</span>
                 </a>
                 <div class="collection-admin-body">
@@ -43,7 +48,10 @@
                             <label>Nom de la collection<input name="name" value="@collection.Name" required /></label>
                             <label>Ordre d’affichage<input name="sortOrder" type="number" value="@collection.SortOrder" /></label>
                             <label class="wide">Description<textarea name="description" rows="2">@collection.Description</textarea></label>
-                            <label class="wide">Chemin de couverture<input name="coverImagePath" value="@collection.CoverImagePath" placeholder="La première photo ajoutée peut servir de couverture." /></label>
+                            <div class="wide collection-cover-edit-hint">
+                                La couverture se choisit parmi les photos de la collection.
+                                <a asp-action="CollectionDetail" asp-route-id="@collection.Id">Choisir la couverture →</a>
+                            </div>
                             <label class="check-label"><input name="isPublished" type="checkbox" value="true" checked="@collection.IsPublished" /> Afficher sur le site</label>
                             <div class="wide"><button class="button button-primary" type="submit">Enregistrer la collection</button></div>
                         </form>
@@ -83,7 +91,7 @@
             <label>Nom de la collection<input name="name" placeholder="Ex. Portraits" required /></label>
             <label>Ordre d’affichage<input name="sortOrder" type="number" value="50" /></label>
             <label class="wide">Description<textarea name="description" rows="2" placeholder="Présentez en quelques mots cette galerie."></textarea></label>
-            <input type="hidden" name="coverImagePath" value="" />
+            <p class="wide collection-cover-create-hint">Après avoir ajouté vos premières photos, vous pourrez choisir la couverture depuis la gestion de cette collection.</p>
             <label class="check-label"><input name="isPublished" type="checkbox" value="true" checked /> Publier sur le site</label>
             <div class="wide"><button class="button button-primary" type="submit">Créer la collection</button></div>
         </form>
