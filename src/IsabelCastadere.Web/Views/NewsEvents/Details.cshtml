@@ -17,9 +17,22 @@
             }
         </div>
     </header>
-    @if (!string.IsNullOrWhiteSpace(item.ImagePath))
+    @if (item.Images.Count > 0)
     {
-        <div class="news-event-detail-image"><img src="@item.ImagePath" alt="@item.AltText" /></div>
+        <div class="news-event-detail-gallery @(item.Images.Count == 1 ? "single" : "")">
+            @foreach (var image in item.Images.OrderBy(x => x.SortOrder))
+            {
+                <figure>
+                    <img src="@image.ImagePath" alt="@image.AltText" loading="lazy" />
+                </figure>
+            }
+        </div>
+    }
+    else if (!string.IsNullOrWhiteSpace(item.ImagePath))
+    {
+        <div class="news-event-detail-gallery single">
+            <figure><img src="@item.ImagePath" alt="@item.AltText" /></figure>
+        </div>
     }
     @if (!string.IsNullOrWhiteSpace(item.Summary))
     {
