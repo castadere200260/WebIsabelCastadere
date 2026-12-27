@@ -6,10 +6,14 @@
     var firstName = nameParts.FirstOrDefault() ?? displayName;
     var surname = nameParts.Length > 1 ? nameParts[1] : string.Empty;
     var heroImage = Model.Image("hero", "/images/hero/hero-home.webp");
-    var portrait = Model.Image("artist", Model.Profile?.PortraitPath ?? "/images/artist/isabel-portrait.webp");
+    var portrait = !string.IsNullOrWhiteSpace(Model.Profile?.PortraitPath)
+        ? Model.Profile.PortraitPath
+        : Model.Image("artist", "/images/artist/isabel-portrait.webp");
     var portfolioImage = Model.Image("portfolio", string.Empty);
     var quoteImage = Model.Image("quote", string.Empty);
-    var artistText = Model.Body("artist", Model.Profile?.Biography ?? "Photographier, c’est prendre le temps de regarder.");
+    var artistText = !string.IsNullOrWhiteSpace(Model.Profile?.Biography)
+        ? Model.Profile.Biography
+        : Model.Body("artist", "Photographier, c’est prendre le temps de regarder.");
 }
 <section class="hero" style="background-image:linear-gradient(90deg,#0b0b0a 0%,#0b0b0a88 48%,#0b0b0a22),url('@heroImage')">
     <div class="hero-content">
@@ -39,6 +43,10 @@
 <section class="artist-preview">
     <div class="artist-photo" style="background-image:url('@portrait')"></div>
     <div class="artist-copy"><p class="eyebrow dark">@Model.Title("artist", "02 / L’ARTISTE")</p><h2>@firstName<br /><em>@surname</em></h2>
+        @if (!string.IsNullOrWhiteSpace(Model.Profile?.Tagline))
+        {
+            <p class="artist-tagline">@Model.Profile.Tagline</p>
+        }
         <p>@artistText</p>
         <a class="text-link" asp-controller="Artist" asp-action="Index">@(Model.Title("artist-cta", "Découvrir mon univers")) ↗</a>
     </div>

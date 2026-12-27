@@ -26,13 +26,16 @@
         {
             var section = Model.Page.Sections.FirstOrDefault(x => x.Key == block.SectionKey);
             var currentMedia = Model.MediaAssets.FirstOrDefault(x => x.RelativePath == block.ImagePath);
+            var portraitManagedByProfile =
+                (Model.Page.Key == "home" && block.SectionKey == "artist") ||
+                (Model.Page.Key == "artist" && block.SectionKey == "intro");
             <article class="page-section-editor-card">
                 <div class="page-section-heading"><div><span class="admin-kicker">SECTION DE LA PAGE</span><h2>@(section?.Label ?? block.SectionKey)</h2></div><span class="status-chip @(block.IsPublished ? "published" : "draft")">@(block.IsPublished ? "Publiée" : "Brouillon")</span></div>
                 <form asp-action="SavePageBlock" method="post" class="page-block-form">
                     <input type="hidden" name="id" value="@block.Id" /><input type="hidden" name="pageKey" value="@Model.Page.Key" />
                     <label class="page-field"><span>Titre affiché</span><input name="title" value="@block.Title" maxlength="240" required /></label>
                     <label class="page-field"><span>Texte affiché</span><textarea name="body" rows="4" maxlength="20000">@block.Body</textarea></label>
-                    @if (section?.SupportsImage == true)
+                    @if (section?.SupportsImage == true && !portraitManagedByProfile)
                     {
                         <div class="page-image-field">
                             <div class="page-image-copy"><strong>Image de cette section</strong><span>Sélectionnez une image déjà importée dans la médiathèque.</span></div>
@@ -48,6 +51,16 @@
                             </label>
                             @if (Model.MediaAssets.Count == 0) { <a class="page-media-link" asp-action="Media">Importer une image dans la médiathèque →</a> }
                             <label class="page-remove-image"><input type="checkbox" name="removeImage" value="true" /> Retirer l’image de cette section</label>
+                        </div>
+                    }
+                    else if (portraitManagedByProfile)
+                    {
+                        <div class="page-image-field">
+                            <div class="page-image-copy">
+                                <strong>Portrait principal</strong>
+                                <span>Le portrait de l’artiste se modifie depuis le menu « Profil artiste ».</span>
+                            </div>
+                            <a class="page-media-link" asp-action="Profile">Modifier le portrait dans Profil artiste →</a>
                         </div>
                     }
                     <div class="page-block-footer">

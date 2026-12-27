@@ -247,7 +247,11 @@ public sealed class ManagementController(
             },
             "profile" => new AdminDashboardViewModel
             {
-                Profile = await db.ArtistProfiles.FirstOrDefaultAsync(cancellationToken) ?? new ArtistProfile()
+                Profile = await db.ArtistProfiles.FirstOrDefaultAsync(cancellationToken) ?? new ArtistProfile(),
+                MediaAssets = await db.MediaAssets.AsNoTracking()
+                    .OrderByDescending(x => x.UploadedAt)
+                    .Take(200)
+                    .ToListAsync(cancellationToken)
             },
             "messages" => new AdminDashboardViewModel
             {

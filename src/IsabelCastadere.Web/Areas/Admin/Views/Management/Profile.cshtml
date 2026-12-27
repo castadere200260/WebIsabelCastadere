@@ -9,7 +9,43 @@
             <label>Nom affiché<input name="displayName" value="@Model.Profile.DisplayName" required /></label>
             <label>Signature<input name="tagline" value="@Model.Profile.Tagline" /></label>
             <label class="wide">Biographie<textarea name="biography" rows="6">@Model.Profile.Biography</textarea></label>
-            <label class="wide">Chemin du portrait<input name="portraitPath" value="@Model.Profile.PortraitPath" placeholder="/uploads/portrait.webp" /></label>
+            <div class="wide page-image-field">
+                <div class="page-image-copy">
+                    <strong>Portrait principal</strong>
+                    <span>Ce portrait est affiché sur l’accueil et la page « L’artiste ».</span>
+                </div>
+                <div class="page-image-preview">
+                    @if (!string.IsNullOrWhiteSpace(Model.Profile.PortraitPath))
+                    {
+                        <img src="@Model.Profile.PortraitPath" alt="Portrait actuel de l’artiste" />
+                        <small>Portrait actuellement utilisé</small>
+                    }
+                    else
+                    {
+                        <div class="page-image-empty">Aucun portrait sélectionné</div>
+                    }
+                </div>
+                <label class="page-field">
+                    <span>Choisir dans la médiathèque</span>
+                    <select name="portraitPath">
+                        <option value="" selected="@(string.IsNullOrWhiteSpace(Model.Profile.PortraitPath))">Aucun portrait</option>
+                        @if (!string.IsNullOrWhiteSpace(Model.Profile.PortraitPath) &&
+                             !Model.MediaAssets.Any(x => x.RelativePath == Model.Profile.PortraitPath))
+                        {
+                            <option value="@Model.Profile.PortraitPath" selected>Conserver le portrait actuel</option>
+                        }
+                        @foreach (var media in Model.MediaAssets)
+                        {
+                            <option value="@media.RelativePath"
+                                    selected="@(Model.Profile.PortraitPath == media.RelativePath)">@media.FileName</option>
+                        }
+                    </select>
+                </label>
+                @if (Model.MediaAssets.Count == 0)
+                {
+                    <a class="page-media-link" asp-action="Media">Importer une image dans la médiathèque →</a>
+                }
+            </div>
             <label>E-mail de contact<input name="contactEmail" type="email" value="@Model.Profile.ContactEmail" /></label>
             <label>Téléphone<input name="contactPhone" value="@Model.Profile.ContactPhone" /></label>
             <label>Ville / localisation<input name="location" value="@Model.Profile.Location" /></label>
