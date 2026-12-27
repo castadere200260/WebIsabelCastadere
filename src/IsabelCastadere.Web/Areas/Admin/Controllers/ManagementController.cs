@@ -98,6 +98,7 @@ public sealed class ManagementController(
         ViewData["AdminPage"] = "NewsEvents";
 
         var items = await db.NewsEvents.AsNoTracking()
+            .Include(x => x.Images)
             .OrderByDescending(x => x.PublishedAt ?? x.CreatedAt)
             .ThenBy(x => x.SortOrder)
             .ToListAsync(cancellationToken);
@@ -120,6 +121,7 @@ public sealed class ManagementController(
         if (id.HasValue)
         {
             var existing = await db.NewsEvents.AsNoTracking()
+                .Include(x => x.Images)
                 .FirstOrDefaultAsync(x => x.Id == id.Value, cancellationToken);
             if (existing is null) return NotFound();
             item = existing;
@@ -306,8 +308,8 @@ public sealed class ManagementController(
         string kind,
         string? summary,
         string body,
-        Guid? mediaAssetId,
-        bool removeImage,
+        List<Guid>? mediaAssetIds,
+        bool removeImages,
         string? location,
         string? websiteUrl,
         string? facebookUrl,
@@ -344,7 +346,9 @@ public sealed class ManagementController(
         NewsEvent item;
         if (id.HasValue && id.Value != Guid.Empty)
         {
-            item = await db.NewsEvents.FirstOrDefaultAsync(x => x.Id == id.Value, cancellationToken)
+            item = await db.NewsEvents
+                .Include(x => x.Images)
+                .FirstOrDefaultAsync(x => x.Id == id.Value, cancellationToken)
                 ?? throw new InvalidOperationException("La publication à modifier est introuvable.");
         }
         else
@@ -353,24 +357,59 @@ public sealed class ManagementController(
             db.NewsEvents.Add(item);
         }
 
-        if (removeImage)
+        var selectedMediaIds = (mediaAssetIds ?? [])
+            .Where(x => x != Guid.Empty)
+            .Distinct()
+            .ToList();
+
+        if (selectedMediaIds.Count > 20)
         {
+            TempData["ErrorMessage"] = "Vous pouvez associer au maximum 20 images à une publication.";
+            return RedirectToAction(nameof(EditNewsEvent), new { id });
+        }
+
+        if (removeImages)
+        {
+            item.Images.Clear();
             item.ImagePath = null;
             item.AltText = null;
         }
-        else if (mediaAssetId.HasValue)
+        else if (selectedMediaIds.Count > 0)
         {
-            var media = await db.MediaAssets.AsNoTracking()
-                .FirstOrDefaultAsync(x => x.Id == mediaAssetId.Value, cancellationToken);
+            var selectedMedia = await db.MediaAssets.AsNoTracking()
+                .Where(x => selectedMediaIds.Contains(x.Id))
+                .ToListAsync(cancellationToken);
 
-            if (media is null)
+            if (selectedMedia.Count != selectedMediaIds.Count)
             {
-                TempData["ErrorMessage"] = "L’image choisie n’existe plus dans la médiathèque.";
+                TempData["ErrorMessage"] = "Une ou plusieurs images sélectionnées ne sont plus disponibles dans la médiathèque.";
                 return RedirectToAction(nameof(EditNewsEvent), new { id });
             }
 
-            item.ImagePath = media.RelativePath;
-            item.AltText = media.AltText;
+            var mediaById = selectedMedia.ToDictionary(x => x.Id);
+            item.Images.Clear();
+
+            for (var index = 0; index < selectedMediaIds.Count; index++)
+            {
+                var media = mediaById[selectedMediaIds[index]];
+                item.Images.Add(new NewsEventImage
+                {
+                    NewsEventId = item.Id,
+                    ImagePath = media.RelativePath,
+                    AltText = media.AltText,
+                    SortOrder = index
+                });
+            }
+
+            var primaryImage = item.Images.OrderBy(x => x.SortOrder).First();
+            item.ImagePath = primaryImage.ImagePath;
+            item.AltText = primaryImage.AltText;
+        }
+        else if (item.Images.Count > 0)
+        {
+            var primaryImage = item.Images.OrderBy(x => x.SortOrder).First();
+            item.ImagePath = primaryImage.ImagePath;
+            item.AltText = primaryImage.AltText;
         }
 
         item.Title = title.Trim();
@@ -936,8 +975,9 @@ public sealed class ManagementController(
         var usedByPhoto = await db.Photographies.AnyAsync(x => x.ImagePath == item.RelativePath, cancellationToken);
         var usedByProfile = await db.ArtistProfiles.AnyAsync(x => x.PortraitPath == item.RelativePath, cancellationToken);
         var usedByNewsEvent = await db.NewsEvents.AnyAsync(x => x.ImagePath == item.RelativePath, cancellationToken);
-        if (usedByContent || usedByCollection || usedByPhoto || usedByProfile || usedByNewsEvent)
-            return Fail("Cette image est encore utilisée par une page, une photographie, une collection, le profil artiste ou une actualité. Remplacez d’abord ses références.", "media");
+        var usedByNewsEventGallery = await db.NewsEventImages.AnyAsync(x => x.ImagePath == item.RelativePath, cancellationToken);
+        if (usedByContent || usedByCollection || usedByPhoto || usedByProfile || usedByNewsEvent || usedByNewsEventGallery)
+            return Fail("Cette image est encore utilisée par une page, une photographie, une collection, le profil artiste ou une publication. Remplacez d’abord ses références.", "media");
 
         if (item.RelativePath.StartsWith("/uploads/", StringComparison.Ordinal))
         {
