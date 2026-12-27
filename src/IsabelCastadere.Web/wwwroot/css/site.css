@@ -13,11 +13,11 @@
 
 
 /* Navigation : meilleure lisibilité et accès à l'administration */
-.main-nav{gap:32px;font-size:15px;letter-spacing:.07em}
+.main-nav{gap:32px;font-size:16px;letter-spacing:.07em}
 .main-nav .login-link{color:var(--gold)}
 .main-nav .login-link:hover{color:#f5f0e9}
 @media(max-width:900px){.main-nav{gap:18px;font-size:13px}}
-@media(max-width:640px){.main-nav{font-size:15px;gap:22px}}
+@media(max-width:640px){.main-nav{font-size:16px;gap:22px}}
 
 
 /* Images choisies dans la médiathèque pour les pages éditoriales */
