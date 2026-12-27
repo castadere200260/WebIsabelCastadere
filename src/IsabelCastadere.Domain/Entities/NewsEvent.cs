@@ -24,4 +24,5 @@ public sealed class NewsEvent
     public int SortOrder { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
+    public ICollection<NewsEventImage> Images { get; set; } = new List<NewsEventImage>();
 }
