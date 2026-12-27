@@ -21,7 +21,7 @@
     {
         <p class="gallery-filter"><a asp-action="Index">← Toutes les collections</a></p>
     }
-    @if (Model.Photographies.Count > 0)
+    @if (selectedCollectionId.HasValue && Model.Photographies.Count > 0)
     {
         <div class="photography-grid">
         @foreach (var photo in Model.Photographies)
