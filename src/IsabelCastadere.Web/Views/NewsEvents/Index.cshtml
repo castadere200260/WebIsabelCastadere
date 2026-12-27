@@ -38,6 +38,10 @@
                         @if (!string.IsNullOrWhiteSpace(item.ImagePath))
                         {
                             <img src="@item.ImagePath" alt="@item.AltText" loading="lazy" />
+                            @if (item.Images.Count > 1)
+                            {
+                                <span class="news-event-photo-count">@item.Images.Count photos</span>
+                            }
                         }
                         else
                         {
