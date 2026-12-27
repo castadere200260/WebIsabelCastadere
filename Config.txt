@@ -1,4 +1,13 @@
---START
+
+--POSTGRESQL DATABASE CONFIGURATION
+
+--LOCAL
+
+  "ConnectionStrings": {
+    "DefaultConnection": "Host=localhost;Port=5433;Database=isabelcastadere_test;Username=isabel;Password=73a6d95d252c9d62071b5b4902c9e693a29cb04f4cf401d3;Pooling=true"
+  }
+
+  --START
 .\scripts\Start-Postgres-Test.ps1
 ou
 .\scripts\Start-Postgres-Test.ps1 -Reset
@@ -7,13 +16,19 @@ ou
 --STOP
 .\scripts\Stop-Postgres-Test.ps1
 
-
-
-.\scripts\Start-Postgres-Test.ps1
-
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
 
 .\scripts\Reset-Admin-Password.Local.ps1
+
+
+
+
+--PROD
+  "ConnectionStrings": {
+    DefaultConnection": "postgresql://isa_castaderedb:gQMQXkeYbD8uq7s8ju4kJtSbUgiPdjF6@db-isa-castaderedb:5432/isa_castaderedb"
+}
+
+
 
 
 LOGIN
