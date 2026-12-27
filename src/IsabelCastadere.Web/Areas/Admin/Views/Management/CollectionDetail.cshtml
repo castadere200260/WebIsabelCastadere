@@ -2,7 +2,10 @@
 @{
     var collection = Model.SelectedCollection ?? throw new InvalidOperationException("Collection introuvable.");
     ViewData["Title"] = collection.Name;
-    var cover = string.IsNullOrWhiteSpace(collection.CoverImagePath) ? "/images/collections/paysages.webp" : collection.CoverImagePath;
+    var selectedCoverPhoto = Model.Photographies.FirstOrDefault(
+        photo => string.Equals(photo.ImagePath, collection.CoverImagePath, StringComparison.Ordinal));
+    var coverPreviewPhoto = selectedCoverPhoto ?? Model.Photographies.FirstOrDefault();
+    var hasUnmatchedCover = !string.IsNullOrWhiteSpace(collection.CoverImagePath) && selectedCoverPhoto is null;
 }
 <section class="admin-page-section collection-detail-page">
     <div class="collection-breadcrumb">
@@ -12,7 +15,14 @@
     </div>
 
     <div class="collection-detail-header">
-        <img src="@cover" alt="" />
+        @if (coverPreviewPhoto is not null)
+        {
+            <img class="collection-detail-cover" src="@coverPreviewPhoto.ImagePath" alt="Aperçu de la couverture de @collection.Name" />
+        }
+        else
+        {
+            <div class="collection-detail-cover-empty">Aucune couverture<br />Ajoutez des photos à cette collection.</div>
+        }
         <div class="collection-detail-info">
             <span class="admin-kicker">COLLECTION</span>
             <h1>@collection.Name</h1>
@@ -28,13 +38,60 @@
                     <label>Nom<input name="name" value="@collection.Name" required /></label>
                     <label>Ordre<input name="sortOrder" type="number" value="@collection.SortOrder" /></label>
                     <label class="wide">Description<textarea name="description" rows="2">@collection.Description</textarea></label>
-                    <label class="wide">Image de couverture<input name="coverImagePath" value="@collection.CoverImagePath" placeholder="La première photo ajoutée peut servir de couverture." /></label>
                     <label class="check-label"><input name="isPublished" type="checkbox" value="true" checked="@collection.IsPublished" /> Publier sur le site</label>
                     <div class="wide"><button class="button button-primary" type="submit">Enregistrer</button></div>
                 </form>
             </details>
         </div>
     </div>
+
+    <section class="collection-cover-manager">
+        <div class="collection-cover-manager-heading">
+            <div>
+                <span class="admin-kicker">PRÉSENTATION DE LA GALERIE</span>
+                <h2>Image de couverture</h2>
+                <p>Choisissez une photographie de cette collection. Elle sera utilisée comme vignette dans le portfolio et comme aperçu de la collection.</p>
+            </div>
+        </div>
+        @if (Model.Photographies.Count == 0)
+        {
+            <div class="collection-cover-empty">
+                Ajoutez d’abord des photographies à cette collection. Vous pourrez ensuite choisir sa couverture ici.
+            </div>
+        }
+        else
+        {
+            @if (hasUnmatchedCover)
+            {
+                <p class="collection-cover-warning">L’ancienne couverture ne correspond à aucune photographie de cette collection. Sélectionnez une nouvelle couverture ci-dessous.</p>
+            }
+            <form asp-action="SaveCollectionCover" method="post" class="collection-cover-form">
+                <input type="hidden" name="id" value="@collection.Id" />
+                <div class="collection-cover-choice-grid">
+                    <label class="collection-cover-choice collection-cover-none">
+                        <input type="radio" name="coverPhotographyId" value="@Guid.Empty"
+                               checked="@(selectedCoverPhoto is null && string.IsNullOrWhiteSpace(collection.CoverImagePath))" required />
+                        <span class="collection-cover-no-image">∅</span>
+                        <strong>Aucune couverture</strong>
+                    </label>
+                    @foreach (var photo in Model.Photographies)
+                    {
+                        <label class="collection-cover-choice">
+                            <input type="radio" name="coverPhotographyId" value="@photo.Id"
+                                   checked="@(selectedCoverPhoto?.Id == photo.Id)" required />
+                            <img src="@photo.ImagePath" alt="@photo.AltText" loading="lazy" />
+                            <strong>@photo.Title</strong>
+                            @if (selectedCoverPhoto?.Id == photo.Id)
+                            {
+                                <span class="collection-cover-current">Couverture actuelle</span>
+                            }
+                        </label>
+                    }
+                </div>
+                <button class="button button-primary" type="submit">Enregistrer la couverture</button>
+            </form>
+        }
+    </section>
 
     <section class="photo-upload-panel">
         <div class="photo-upload-heading">
